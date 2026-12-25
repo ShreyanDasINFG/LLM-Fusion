@@ -66,7 +66,7 @@ test('a failed provider is skipped while cooling down', async () => {
   const second = await router.chat({ messages: [{ role: 'user', content: 'two' }] });
   assert.equal(second.ok, true);
   assert.equal(calls.length, 3, 'the cooling provider must not be called again');
-  if (second.ok) assert.equal(second.attempts[0]?.reason, 'cooldown');
+  if (second.ok) assert.equal(second.skipped[0]?.reason, 'cooldown');
 });
 
 test('a provider/model id pins that provider only', async () => {

@@ -122,7 +122,6 @@ function renderProviders() {
         <td><span class="state ${st.cls}"><i></i>${esc(st.text)}</span></td>
         <td class="num">${provider.priority}</td>
         <td class="num">${num(provider.requests_today)}${cap}</td>
-        <td class="num">${provider.tokens_this_month ? num(provider.tokens_this_month) : '—'}</td>
         <td>${provider.has_key ? 'set' : provider.keyless ? 'not needed' : '<span class="muted">missing</span>'}</td>
         <td class="wrap" title="${esc(provider.last_error || '')}">${provider.last_error ? esc(provider.last_error.slice(0, 90)) : '<span class="muted">—</span>'}</td>
         <td>
@@ -133,7 +132,7 @@ function renderProviders() {
       </tr>`;
     });
   $('providers-table').innerHTML = `<thead><tr>
-      <th>Provider</th><th>Tier</th><th>State</th><th>Order</th><th>Requests today</th><th>Tokens / month</th><th>Key</th><th>Last error</th><th></th>
+      <th>Provider</th><th>Tier</th><th>State</th><th>Order</th><th>Requests today</th><th>Key</th><th>Last error</th><th></th>
     </tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 

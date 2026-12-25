@@ -66,6 +66,7 @@ test('answers through the endpoint and names the provider that served it', async
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('x-llm-fusion-provider'), 'b');
     assert.equal(res.headers.get('x-llm-fusion-attempts'), '2');
+    assert.equal(res.headers.get('x-llm-fusion-skipped'), '0');
     const body = (await res.json()) as { choices: Array<{ message: { content: string } }> };
     assert.equal(body.choices[0]?.message.content, 'hello from b');
   } finally {

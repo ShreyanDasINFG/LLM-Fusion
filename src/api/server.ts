@@ -213,6 +213,7 @@ export function createServer(deps: ServerDeps): Server {
         sendJson(res, 502, {
           error: { message: 'no provider answered', type: 'upstream_unavailable' },
           attempted: outcome.attempts,
+          skipped: outcome.skipped,
         });
         return;
       }
@@ -222,6 +223,7 @@ export function createServer(deps: ServerDeps): Server {
         'x-llm-fusion-provider': outcome.provider.id,
         'x-llm-fusion-model': outcome.model,
         'x-llm-fusion-attempts': String(outcome.attempts.length),
+        'x-llm-fusion-skipped': String(outcome.skipped.length),
       };
 
       if (outcome.stream && outcome.body) {
