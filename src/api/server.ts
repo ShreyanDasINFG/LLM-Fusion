@@ -1,18 +1,35 @@
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import type { ChatRequestBody, ProviderConfig } from '../core/types.js';
 import type { KeyStore } from '../core/keystore.js';
 import type { Logger } from '../core/log.js';
 import type { QuotaTracker } from '../core/quota.js';
 import type { Router } from '../core/router.js';
+import type { SettingsStore } from '../core/settings.js';
+import type { EventLog } from '../core/events.js';
 import { silentLogger } from '../core/log.js';
+import { handleManagement } from './management.js';
 
 export interface ServerDeps {
   router: Router;
   quota: QuotaTracker;
   providers: ProviderConfig[];
   keys: KeyStore;
+  settings: SettingsStore;
+  events: EventLog;
   version: string;
+  publicDir: string;
+  config: {
+    port: number;
+    host: string;
+    statePath: string;
+    timeoutMs: number;
+    cooldownSeconds: number;
+    apiTokenRequired: boolean;
+  };
+  applySettings?: (settings: { timeout_ms?: number; cooldown_seconds?: number }) => void;
   apiToken?: string;
   logger?: Logger;
   maxBodyBytes?: number;
@@ -21,7 +38,14 @@ export interface ServerDeps {
 const CORS: Record<string, string> = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+};
+
+const STATIC: Record<string, { file: string; type: string }> = {
+  '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
+  '/styles.css': { file: 'styles.css', type: 'text/css; charset=utf-8' },
 };
 
 function sendJson(res: ServerResponse, status: number, payload: unknown, extra: Record<string, string> = {}): void {
@@ -42,18 +66,37 @@ async function readBody(req: IncomingMessage, limit: number): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+function isLoopback(req: IncomingMessage): boolean {
+  const address = req.socket.remoteAddress ?? '';
+  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+}
+
 export function createServer(deps: ServerDeps): Server {
   const logger = deps.logger ?? silentLogger;
   const limit = deps.maxBodyBytes ?? 8 * 1024 * 1024;
 
+  // A token protects the API from the network; the machine itself is always allowed
+  // so the dashboard keeps working when the server is bound to localhost.
   const authorized = (req: IncomingMessage): boolean => {
     if (!deps.apiToken) return true;
-    const header = req.headers.authorization ?? '';
-    return header === `Bearer ${deps.apiToken}`;
+    if (isLoopback(req)) return true;
+    return (req.headers.authorization ?? '') === `Bearer ${deps.apiToken}`;
+  };
+
+  const managementDeps = {
+    providers: deps.providers,
+    keys: deps.keys,
+    quota: deps.quota,
+    settings: deps.settings,
+    events: deps.events,
+    version: deps.version,
+    config: deps.config,
+    ...(deps.applySettings ? { applySettings: deps.applySettings } : {}),
   };
 
   return createHttpServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    const pathname = url.pathname;
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204, CORS);
@@ -61,7 +104,39 @@ export function createServer(deps: ServerDeps): Server {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/health') {
+    // ---- dashboard and its API ----
+    const asset = STATIC[pathname];
+    if (req.method === 'GET' && asset) {
+      const file = join(deps.publicDir, asset.file);
+      if (!existsSync(file)) {
+        sendJson(res, 404, { error: { message: 'dashboard not built into this install' } });
+        return;
+      }
+      const body = readFileSync(file);
+      res.writeHead(200, { 'content-type': asset.type, 'content-length': body.length, 'cache-control': 'no-cache' });
+      res.end(body);
+      return;
+    }
+
+    if (pathname.startsWith('/api/')) {
+      if (!authorized(req)) {
+        sendJson(res, 401, { error: { message: 'unauthorized' } });
+        return;
+      }
+      try {
+        const handled = await handleManagement(req, res, pathname, managementDeps);
+        if (handled) return;
+      } catch (error) {
+        logger.info('management_error', { pathname, message: (error as Error).message });
+        sendJson(res, 500, { error: { message: (error as Error).message } });
+        return;
+      }
+      sendJson(res, 404, { error: { message: 'unknown management route' } });
+      return;
+    }
+
+    // ---- health and status ----
+    if (req.method === 'GET' && pathname === '/health') {
       const snapshot = deps.quota.snapshot((p) => deps.keys.has(p));
       const ready = [...snapshot.permanent, ...snapshot.trial].filter((p) => p.ready).length;
       sendJson(res, 200, {
@@ -74,7 +149,7 @@ export function createServer(deps: ServerDeps): Server {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/status') {
+    if (req.method === 'GET' && pathname === '/status') {
       if (!authorized(req)) {
         sendJson(res, 401, { error: { message: 'unauthorized' } });
         return;
@@ -90,7 +165,7 @@ export function createServer(deps: ServerDeps): Server {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/v1/models') {
+    if (req.method === 'GET' && pathname === '/v1/models') {
       if (!authorized(req)) {
         sendJson(res, 401, { error: { message: 'unauthorized' } });
         return;
@@ -105,7 +180,7 @@ export function createServer(deps: ServerDeps): Server {
       return;
     }
 
-    if (req.method === 'POST' && url.pathname === '/v1/chat/completions') {
+    if (req.method === 'POST' && pathname === '/v1/chat/completions') {
       if (!authorized(req)) {
         sendJson(res, 401, { error: { message: 'unauthorized' } });
         return;
@@ -163,3 +238,5 @@ export function createServer(deps: ServerDeps): Server {
     sendJson(res, 404, { error: { message: 'not found' } });
   });
 }
+
+export const __staticExt = extname;

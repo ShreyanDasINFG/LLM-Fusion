@@ -71,8 +71,18 @@ function freshState(now: number): ProviderUsageState {
  * against the free limits written in providers.json, and it keeps the
  * permanent/trial distinction honest (a trial expires, a free tier does not).
  */
+export interface HistoryPoint {
+  date: string;
+  requests: number;
+  tokens: number;
+  by_provider: Record<string, { requests: number; tokens: number }>;
+}
+
+const HISTORY_DAYS = 35;
+
 export class QuotaTracker {
   private state: Record<string, ProviderUsageState> = {};
+  private history: Record<string, Record<string, { requests: number; tokens: number }>> = {};
 
   constructor(
     private readonly providers: ProviderConfig[],
@@ -158,11 +168,16 @@ export class QuotaTracker {
     state.consecutive_failures = 0;
     state.last_used_at = new Date(now).toISOString();
     if (!state.first_used_at) state.first_used_at = state.last_used_at;
+    let added = 0;
     if (typeof tokens?.total === 'number' && Number.isFinite(tokens.total)) {
-      state.month_tokens = (state.month_tokens ?? 0) + tokens.total;
-      state.prompt_tokens += 0;
-      state.completion_tokens += 0;
+      added = tokens.total;
+      state.month_tokens = (state.month_tokens ?? 0) + added;
     }
+    const day = dayKey(now);
+    const bucket = (this.history[day] ??= {});
+    const entry = (bucket[provider.id] ??= { requests: 0, tokens: 0 });
+    entry.requests += 1;
+    entry.tokens += added;
     this.save();
   }
 
@@ -208,6 +223,35 @@ export class QuotaTracker {
     return status;
   }
 
+  /** Daily request and token totals, oldest first, one point per day including empty days. */
+  historySeries(days = 14): HistoryPoint[] {
+    const now = this.now();
+    const points: HistoryPoint[] = [];
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const date = dayKey(now - i * DAY_MS);
+      const bucket = this.history[date] ?? {};
+      let requests = 0;
+      let tokens = 0;
+      for (const value of Object.values(bucket)) {
+        requests += value.requests;
+        tokens += value.tokens;
+      }
+      points.push({ date, requests, tokens, by_provider: bucket });
+    }
+    return points;
+  }
+
+  totalsToday(): { requests: number; tokens: number } {
+    const bucket = this.history[dayKey(this.now())] ?? {};
+    let requests = 0;
+    let tokens = 0;
+    for (const value of Object.values(bucket)) {
+      requests += value.requests;
+      tokens += value.tokens;
+    }
+    return { requests, tokens };
+  }
+
   snapshot(hasKey: (provider: ProviderConfig) => boolean): { permanent: ProviderStatus[]; trial: ProviderStatus[] } {
     const all = this.providers.map((p) => this.statusFor(p, hasKey(p)));
     return {
@@ -219,8 +263,12 @@ export class QuotaTracker {
   private load(): void {
     if (!this.statePath || !existsSync(this.statePath)) return;
     try {
-      const parsed = JSON.parse(readFileSync(this.statePath, 'utf8')) as { providers?: Record<string, ProviderUsageState> };
+      const parsed = JSON.parse(readFileSync(this.statePath, 'utf8')) as {
+        providers?: Record<string, ProviderUsageState>;
+        history?: Record<string, Record<string, { requests: number; tokens: number }>>;
+      };
       this.state = parsed.providers ?? {};
+      this.history = parsed.history ?? {};
     } catch {
       this.state = {};
     }
@@ -230,7 +278,14 @@ export class QuotaTracker {
     if (!this.statePath) return;
     try {
       mkdirSync(dirname(this.statePath), { recursive: true });
-      writeFileSync(this.statePath, JSON.stringify({ updated_at: new Date(this.now()).toISOString(), providers: this.state }, null, 1));
+      const cutoff = dayKey(this.now() - HISTORY_DAYS * DAY_MS);
+      for (const date of Object.keys(this.history)) {
+        if (date < cutoff) delete this.history[date];
+      }
+      writeFileSync(
+        this.statePath,
+        JSON.stringify({ updated_at: new Date(this.now()).toISOString(), providers: this.state, history: this.history }, null, 1),
+      );
     } catch {
       // A failed write must not take the server down; counters are best effort.
     }

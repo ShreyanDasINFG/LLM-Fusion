@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
+import { dirname } from 'node:path';
 import type { ProviderConfig } from './types.js';
 
 const VERSION = 1;
@@ -80,6 +81,34 @@ export class KeyStore {
 
   has(provider: ProviderConfig): boolean {
     return this.get(provider) !== undefined;
+  }
+
+  /** True when the sealed store can be written (a master key was supplied). */
+  canWrite(): boolean {
+    return Boolean(this.encryptedPath && this.passphrase);
+  }
+
+  /** Seals one provider key into keys.enc. Never returns or logs the value. */
+  setKey(providerId: string, key: string): void {
+    if (!this.canWrite()) throw new Error('key storage needs LLMFUSION_MASTER_KEY; set it and restart');
+    this.sealed[providerId] = key;
+    this.persist();
+  }
+
+  removeKey(providerId: string): boolean {
+    if (!this.canWrite()) throw new Error('key storage needs LLMFUSION_MASTER_KEY; set it and restart');
+    if (!(providerId in this.sealed)) return false;
+    delete this.sealed[providerId];
+    this.persist();
+    return true;
+  }
+
+  private persist(): void {
+    if (!this.encryptedPath || !this.passphrase) return;
+    mkdirSync(dirname(this.encryptedPath), { recursive: true });
+    writeFileSync(this.encryptedPath, sealKeys(this.sealed, this.passphrase), { mode: 0o600 });
+    chmodSync(this.encryptedPath, 0o600);
+    this.sealedLoaded = true;
   }
 
   source(): 'env' | 'encrypted' | 'none' {

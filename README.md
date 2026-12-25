@@ -6,6 +6,7 @@ falls back, and keeps score of what each provider has left.
 
 ## What it does
 
+- `GET /` - the dashboard. Served by the same process from `public/`, plain HTML/CSS/JS, no build step and no framework. Six views: overview, providers, keys, usage, monitoring, settings. Everything is managed there: enable and reorder providers, store keys, watch quotas, read the request log, change defaults.
 - `POST /v1/chat/completions` - the one endpoint. Same request shape as OpenAI, so any client that speaks that API can point at it.
 - `GET /v1/models` - `auto`, plus every `provider/model` you can pin by name.
 - `GET /health` - liveness plus how many providers are usable right now.
@@ -16,6 +17,23 @@ has no key, is disabled, is cooling down after a failure, has hit its daily or p
 request cap, has hit its monthly token cap, or is a trial whose credit window has expired.
 A refusal, rate limit, timeout, server error or network failure puts that provider on cooldown
 and the request moves to the next one. `x-llm-fusion-provider` on the response says who answered.
+
+## Dashboard
+
+Open `http://localhost:20128/` after starting the server (or `http://<phone-ip>:20128/` from another device on the same network).
+
+| View | What it does |
+| --- | --- |
+| Overview | readiness, requests and tokens today, 14-day chart, a separate strip for temporary credits |
+| Providers | routing order with up/down, enable/disable, tier badge, live state, counters, last error |
+| Keys | which providers have a key, paste a key to seal it into `keys.enc`, remove one |
+| Usage | daily totals for 7/14/30 days and today per provider |
+| Monitoring | attempts in the buffer, failures, last hour, and the recent attempt log |
+| Settings | upstream timeout and cooldown, applied without a restart, plus the runtime facts |
+
+The dashboard's own API is under `/api/` (`overview`, `providers`, `keys`, `analytics`, `events`, `settings`). There are no interactive terminal menus; the process only serves.
+
+**Who may reach it.** The dashboard and `/api/` are open on loopback. From another machine they need `Authorization: Bearer <LLMFUSION_API_TOKEN>` when that variable is set; with no token set, anyone who can reach the port can see and change settings, so bind `LLMFUSION_HOST=127.0.0.1` when it should stay on the machine.
 
 ## Install and run
 
@@ -86,5 +104,5 @@ Stubbed or not built yet: no per-provider quirk handling beyond OpenAI-compatibl
 provider that needs a different auth header or a non-OpenAI body needs an adapter); usage is
 counted from what the provider reports in `usage`, not from a tokenizer, so a provider that
 omits `usage` shows requests only; no tool-calling or vision translation (those fields pass
-through untouched); no local-runtime management; no request auth beyond the optional single
-token; no dashboard, by design.
+through untouched); the attempt log lives in memory and resets with the process; no request
+auth beyond the optional single token; no per-user accounts.

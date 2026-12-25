@@ -4,6 +4,7 @@ import type { KeyStore } from './keystore.js';
 import type { Logger } from './log.js';
 import type { QuotaTracker } from './quota.js';
 import { silentLogger } from './log.js';
+import type { RequestEvent } from './events.js';
 
 export interface RouteOutcomeOk {
   ok: true;
@@ -32,6 +33,7 @@ export interface RouterOptions {
   fetchImpl?: typeof fetch;
   defaultTimeoutMs?: number;
   defaultCooldownSeconds?: number;
+  onEvent?: (event: RequestEvent) => void;
 }
 
 function extractTokens(text: string): number | undefined {
@@ -54,27 +56,42 @@ export class Router {
   private readonly quota: QuotaTracker;
   private readonly logger: Logger;
   private readonly fetchImpl: typeof fetch;
-  private readonly defaultTimeoutMs: number;
-  private readonly defaultCooldownSeconds: number;
+  private defaultTimeoutMs: number;
+  private defaultCooldownSeconds: number;
+  private readonly onEvent?: (event: RequestEvent) => void;
 
   constructor(options: RouterOptions) {
-    this.providers = byPriority(options.providers);
+    this.providers = options.providers;
     this.keys = options.keys;
     this.quota = options.quota;
     this.logger = options.logger ?? silentLogger;
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 45_000;
     this.defaultCooldownSeconds = options.defaultCooldownSeconds ?? 60;
+    if (options.onEvent) this.onEvent = options.onEvent;
+  }
+
+  /** Applies operator settings changed at runtime, without a restart. */
+  setDefaults(defaults: { timeout_ms?: number; cooldown_seconds?: number }): void {
+    if (typeof defaults.timeout_ms === 'number' && defaults.timeout_ms >= 1000) this.defaultTimeoutMs = defaults.timeout_ms;
+    if (typeof defaults.cooldown_seconds === 'number' && defaults.cooldown_seconds >= 0) {
+      this.defaultCooldownSeconds = defaults.cooldown_seconds;
+    }
+  }
+
+  private emit(event: RequestEvent): void {
+    if (this.onEvent) this.onEvent(event);
   }
 
   /** Providers to try, in order. A "provider/model" model id pins one provider. */
   candidates(model?: string): ProviderConfig[] {
+    const ordered = byPriority(this.providers);
     if (typeof model === 'string' && model.includes('/')) {
       const prefix = model.slice(0, model.indexOf('/'));
-      const pinned = findProvider(this.providers, prefix);
+      const pinned = findProvider(ordered, prefix);
       if (pinned) return [pinned];
     }
-    return this.providers;
+    return ordered;
   }
 
   modelFor(provider: ProviderConfig, requested?: string): string {
@@ -116,6 +133,7 @@ export class Router {
         this.quota.recordFailure(provider, reason, cooldown);
         attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
+        this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: 0, ms: Date.now() - started, reason });
         continue;
       }
 
@@ -132,12 +150,14 @@ export class Router {
         this.quota.recordFailure(provider, reason, cooldown);
         attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
+        this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms: Date.now() - started, reason });
         continue;
       }
 
       const ms = Date.now() - started;
       attempts.push({ provider: provider.id, ok: true, ms });
       this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
+      this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
 
       if (stream) {
         this.quota.recordSuccess(provider);
