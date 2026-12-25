@@ -1,0 +1,68 @@
+export type Tier = 'permanent' | 'trial';
+
+export interface FreeLimits {
+  requests_per_day?: number | null;
+  requests_per_minute?: number | null;
+  tokens_per_month?: number | null;
+  credits_usd?: number | null;
+  credit_valid_days?: number | null;
+  notes?: string;
+}
+
+export interface ProviderConfig {
+  id: string;
+  label?: string;
+  base_url: string;
+  model: string;
+  api_key_env?: string;
+  keyless?: boolean;
+  tier: Tier;
+  free?: FreeLimits;
+  priority?: number;
+  cooldown_seconds?: number;
+  timeout_ms?: number;
+  enabled?: boolean;
+  docs_url?: string;
+  notes?: string;
+}
+
+export interface Catalogue {
+  version: number;
+  updated_at?: string;
+  providers: ProviderConfig[];
+}
+
+export interface ChatMessage {
+  role: string;
+  content: unknown;
+}
+
+export interface ChatRequestBody {
+  model?: string;
+  messages: ChatMessage[];
+  stream?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ProviderUsageState {
+  day: string;
+  requests: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  consecutive_failures: number;
+  cooldown_until: number;
+  minute?: string;
+  minute_requests?: number;
+  month?: string;
+  month_tokens?: number;
+  first_used_at?: string;
+  last_used_at?: string;
+  last_error?: string;
+}
+
+export interface Attempt {
+  provider: string;
+  ok: boolean;
+  reason?: string;
+  ms: number;
+}

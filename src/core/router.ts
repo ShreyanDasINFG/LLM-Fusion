@@ -1,0 +1,173 @@
+import { byPriority, findProvider } from './registry.js';
+import type { Attempt, ChatRequestBody, ProviderConfig } from './types.js';
+import type { KeyStore } from './keystore.js';
+import type { Logger } from './log.js';
+import type { QuotaTracker } from './quota.js';
+import { silentLogger } from './log.js';
+
+export interface RouteOutcomeOk {
+  ok: true;
+  provider: ProviderConfig;
+  model: string;
+  stream: boolean;
+  attempts: Attempt[];
+  ms: number;
+  text?: string;
+  contentType?: string;
+  body?: ReadableStream<Uint8Array> | null;
+}
+
+export interface RouteOutcomeFail {
+  ok: false;
+  attempts: Attempt[];
+}
+
+export type RouteOutcome = RouteOutcomeOk | RouteOutcomeFail;
+
+export interface RouterOptions {
+  providers: ProviderConfig[];
+  keys: KeyStore;
+  quota: QuotaTracker;
+  logger?: Logger;
+  fetchImpl?: typeof fetch;
+  defaultTimeoutMs?: number;
+  defaultCooldownSeconds?: number;
+}
+
+function extractTokens(text: string): number | undefined {
+  try {
+    const parsed = JSON.parse(text) as { usage?: { total_tokens?: number } };
+    const total = parsed.usage?.total_tokens;
+    return typeof total === 'number' ? total : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Picks a provider, sends the request, and moves to the next provider when
+ * one refuses, rate-limits, times out or answers with a server error.
+ */
+export class Router {
+  private readonly providers: ProviderConfig[];
+  private readonly keys: KeyStore;
+  private readonly quota: QuotaTracker;
+  private readonly logger: Logger;
+  private readonly fetchImpl: typeof fetch;
+  private readonly defaultTimeoutMs: number;
+  private readonly defaultCooldownSeconds: number;
+
+  constructor(options: RouterOptions) {
+    this.providers = byPriority(options.providers);
+    this.keys = options.keys;
+    this.quota = options.quota;
+    this.logger = options.logger ?? silentLogger;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.defaultTimeoutMs = options.defaultTimeoutMs ?? 45_000;
+    this.defaultCooldownSeconds = options.defaultCooldownSeconds ?? 60;
+  }
+
+  /** Providers to try, in order. A "provider/model" model id pins one provider. */
+  candidates(model?: string): ProviderConfig[] {
+    if (typeof model === 'string' && model.includes('/')) {
+      const prefix = model.slice(0, model.indexOf('/'));
+      const pinned = findProvider(this.providers, prefix);
+      if (pinned) return [pinned];
+    }
+    return this.providers;
+  }
+
+  modelFor(provider: ProviderConfig, requested?: string): string {
+    if (typeof requested === 'string' && requested.startsWith(`${provider.id}/`)) {
+      return requested.slice(provider.id.length + 1);
+    }
+    return provider.model;
+  }
+
+  async chat(body: ChatRequestBody): Promise<RouteOutcome> {
+    const attempts: Attempt[] = [];
+    const stream = body.stream === true;
+
+    for (const provider of this.candidates(body.model)) {
+      const key = this.keys.get(provider);
+      const decision = this.quota.decision(provider, key !== undefined);
+      if (!decision.ok) {
+        attempts.push({ provider: provider.id, ok: false, reason: decision.reason ?? 'unavailable', ms: 0 });
+        continue;
+      }
+
+      const model = this.modelFor(provider, body.model);
+      const started = Date.now();
+      const timeout = provider.timeout_ms ?? this.defaultTimeoutMs;
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (key) headers.authorization = `Bearer ${key}`;
+
+      let response: Response;
+      try {
+        response = await this.fetchImpl(provider.base_url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ...body, model }),
+          signal: AbortSignal.timeout(timeout),
+        });
+      } catch (error) {
+        const reason = `network: ${(error as Error).name || (error as Error).message}`;
+        const cooldown = provider.cooldown_seconds ?? this.defaultCooldownSeconds;
+        this.quota.recordFailure(provider, reason, cooldown);
+        attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
+        this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
+        continue;
+      }
+
+      if (!response.ok) {
+        let detail = '';
+        try {
+          detail = (await response.text()).slice(0, 200);
+        } catch {
+          detail = '';
+        }
+        const reason = `http ${response.status}${detail ? `: ${detail.replace(/\s+/g, ' ')}` : ''}`;
+        const retryable = response.status === 402 || response.status === 429 || response.status >= 500;
+        const cooldown = retryable ? (provider.cooldown_seconds ?? this.defaultCooldownSeconds) : 10;
+        this.quota.recordFailure(provider, reason, cooldown);
+        attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
+        this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
+        continue;
+      }
+
+      const ms = Date.now() - started;
+      attempts.push({ provider: provider.id, ok: true, ms });
+      this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
+
+      if (stream) {
+        this.quota.recordSuccess(provider);
+        return {
+          ok: true,
+          provider,
+          model,
+          stream: true,
+          attempts,
+          ms,
+          body: response.body,
+          contentType: response.headers.get('content-type') ?? 'text/event-stream',
+        };
+      }
+
+      const text = await response.text();
+      this.quota.recordSuccess(provider, { total: extractTokens(text) });
+      return {
+        ok: true,
+        provider,
+        model,
+        stream: false,
+        attempts,
+        ms,
+        text,
+        contentType: response.headers.get('content-type') ?? 'application/json',
+      };
+    }
+
+    this.logger.info('all_providers_failed', { attempts });
+    return { ok: false, attempts };
+  }
+}

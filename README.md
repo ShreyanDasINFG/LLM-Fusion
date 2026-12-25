@@ -1,0 +1,90 @@
+# LLM-Fusion
+
+One OpenAI-compatible endpoint in front of the free tiers of several AI providers.
+Backend only: no dashboard, no interactive menus. It starts, serves the API, routes,
+falls back, and keeps score of what each provider has left.
+
+## What it does
+
+- `POST /v1/chat/completions` - the one endpoint. Same request shape as OpenAI, so any client that speaks that API can point at it.
+- `GET /v1/models` - `auto`, plus every `provider/model` you can pin by name.
+- `GET /health` - liveness plus how many providers are usable right now.
+- `GET /status` - per-provider counters, limits, cooldowns, and the permanent-vs-trial split.
+
+Routing: providers are tried in `priority` order (lowest first). A provider is skipped when it
+has no key, is disabled, is cooling down after a failure, has hit its daily or per-minute
+request cap, has hit its monthly token cap, or is a trial whose credit window has expired.
+A refusal, rate limit, timeout, server error or network failure puts that provider on cooldown
+and the request moves to the next one. `x-llm-fusion-provider` on the response says who answered.
+
+## Install and run
+
+```bash
+git clone <repo> && cd LLM-Fusion
+npm install
+npm run build
+npm start
+```
+
+Then, from another shell:
+
+```bash
+curl -s localhost:20128/v1/chat/completions \
+  -H 'content-type: application/json' \
+  -d '{"messages":[{"role":"user","content":"say hello"}]}'
+```
+
+There is no build step beyond `tsc` and no runtime dependency: `package.json` has two dev
+dependencies (TypeScript and the Node types) and nothing else, so `npm install` cannot fail
+on a native module.
+
+## Keys
+
+Free tier keys are yours; the server never invents them and never logs them.
+
+- **Environment**: `LLMFUSION_KEY_GEMINI`, `LLMFUSION_KEY_GROQ`, `LLMFUSION_KEY_OPENROUTER`,
+  `LLMFUSION_KEY_NVIDIA`, `LLMFUSION_KEY_ZAI`, `LLMFUSION_KEY_CEREBRAS`. Or put them in `.env`
+  (gitignored) - `npm start` reads it.
+- **Encrypted file** (optional): put `{"gemini":"...","groq":"..."}` in `keys.plain.json`, set
+  `LLMFUSION_MASTER_KEY` to a passphrase of 12+ characters, run `npm run seal`, then delete the
+  plaintext file. `keys.enc` is AES-256-GCM with a scrypt-derived key, mode 600, and is gitignored.
+  The server decrypts it at startup when `LLMFUSION_MASTER_KEY` is set.
+
+Providers marked `keyless` (Pollinations, local Ollama) work with no account at all.
+`providers.json` also marks every entry `permanent` or `trial`, so a one-time credit is never
+mistaken for a recurring free tier; a trial stops routing once its `credit_valid_days` run out.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Everything has a default:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LLMFUSION_PORT` | `20128` | listen port |
+| `LLMFUSION_HOST` | `0.0.0.0` | listen address (`127.0.0.1` to keep it local) |
+| `LLMFUSION_API_TOKEN` | unset | when set, `/v1/*` and `/status` require `Authorization: Bearer <token>` |
+| `LLMFUSION_STATE_PATH` | `state/quota.json` | where counters persist across restarts |
+| `LLMFUSION_TIMEOUT_MS` | `45000` | per-attempt upstream timeout |
+| `LLMFUSION_MASTER_KEY` | unset | passphrase for `keys.enc` |
+
+## Tests
+
+```bash
+npm test
+```
+
+`npm test` builds and then runs the suite on Node's built-in test runner (no test framework
+dependency): key sealing, quota caps and trial expiry, routing and fallback, and the HTTP surface.
+
+## What is real and what is stubbed
+
+Real: the HTTP surface, routing order and fallback, cooldown and cap enforcement, the
+permanent/trial split, encrypted key storage, JSON-line logs with keys redacted, and the
+provider catalogue for seven free tiers plus local Ollama.
+
+Stubbed or not built yet: no per-provider quirk handling beyond OpenAI-compatible HTTP (a
+provider that needs a different auth header or a non-OpenAI body needs an adapter); usage is
+counted from what the provider reports in `usage`, not from a tokenizer, so a provider that
+omits `usage` shows requests only; no tool-calling or vision translation (those fields pass
+through untouched); no local-runtime management; no request auth beyond the optional single
+token; no dashboard, by design.
