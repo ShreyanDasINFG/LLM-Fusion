@@ -160,14 +160,14 @@ function renderProviders() {
            </td></tr>`
         : '';
       return `<tr>
-        <td><strong>${esc(provider.label)}</strong><br><span class="muted">${esc(provider.model)}</span></td>
-        <td><span class="badge ${provider.tier}">${esc(provider.tier)}</span></td>
-        <td><span class="state ${st.cls}"><i></i>${esc(st.text)}</span></td>
-        <td class="num">${provider.priority}</td>
-        <td class="num">${num(provider.requests_today)}${cap}</td>
-        <td>${provider.has_key ? 'set' : provider.keyless ? 'not needed' : '<span class="muted">missing</span>'}</td>
-        <td class="wrap" title="${esc(provider.last_error || '')}">${provider.last_error ? esc(provider.last_error.slice(0, 90)) : '<span class="muted">—</span>'}</td>
-        <td>
+        <td class="primary"><strong>${esc(provider.label)}</strong><br><span class="muted">${esc(provider.model)}</span></td>
+        <td data-label="Tier"><span class="badge ${provider.tier}">${esc(provider.tier)}</span></td>
+        <td data-label="State"><span class="state ${st.cls}"><i></i>${esc(st.text)}</span></td>
+        <td data-label="Order" class="num">${provider.priority}</td>
+        <td data-label="Requests today" class="num">${num(provider.requests_today)}${cap}</td>
+        <td data-label="Key">${provider.has_key ? 'set' : provider.keyless ? 'not needed' : '<span class="muted">missing</span>'}</td>
+        <td data-label="Last error" class="wrap" title="${esc(provider.last_error || '')}">${provider.last_error ? esc(provider.last_error.slice(0, 90)) : '<span class="muted">—</span>'}</td>
+        <td class="actions">
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="-1" ${index === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="1" ${index === list.length - 1 ? 'disabled' : ''}>↓</button>
           <button class="btn ghost small" data-toggle="${esc(provider.id)}" data-enabled="${provider.enabled ? 'false' : 'true'}">${provider.enabled ? 'Disable' : 'Enable'}</button>
@@ -198,9 +198,9 @@ function renderKeys() {
       const label = provider ? provider.label : entry.id;
       const status = entry.has_key ? '<span class="state ok"><i></i>set</span>' : entry.keyless ? '<span class="muted">not needed</span>' : '<span class="state bad"><i></i>missing</span>';
       return `<tr>
-        <td><strong>${esc(label)}</strong><br><span class="muted">${esc(entry.id)}</span></td>
-        <td>${status}</td>
-        <td>${entry.keyless ? '' : `<div class="key-form">
+        <td class="primary"><strong>${esc(label)}</strong><br><span class="muted">${esc(entry.id)}</span></td>
+        <td data-label="Key">${status}</td>
+        <td class="actions">${entry.keyless ? '' : `<div class="key-form">
             <input type="password" placeholder="paste key" data-key-input="${esc(entry.id)}" ${data.writable ? '' : 'disabled'}>
             <button class="btn small" data-save-key="${esc(entry.id)}" ${data.writable ? '' : 'disabled'}>Save</button>
             <button class="btn danger small" data-delete-key="${esc(entry.id)}" ${data.writable && entry.has_key ? '' : 'disabled'}>Remove</button>
@@ -229,13 +229,13 @@ function renderUsage() {
     .map((p) => {
       const share = Math.round((p.requests_today / todayRequests) * 100);
       return `<tr>
-      <td><strong>${esc(p.label)}</strong></td>
-      <td><span class="badge ${p.tier}">${esc(p.tier)}</span></td>
-      <td class="num">${num(p.requests_today)}</td>
-      <td class="num">${p.requests_today ? share + '%' : '—'}</td>
-      <td class="num">${p.requests_per_day ? num(p.requests_per_day) : '—'}</td>
-      <td class="num">${num(p.tokens_this_month)}</td>
-      <td class="num">${p.requests_per_minute ? `${p.requests_last_minute} / ${p.requests_per_minute}` : '—'}</td>
+      <td class="primary"><strong>${esc(p.label)}</strong></td>
+      <td data-label="Tier"><span class="badge ${p.tier}">${esc(p.tier)}</span></td>
+      <td data-label="Requests today" class="num">${num(p.requests_today)}</td>
+      <td data-label="Share" class="num">${p.requests_today ? share + '%' : '—'}</td>
+      <td data-label="Daily cap" class="num">${p.requests_per_day ? num(p.requests_per_day) : '—'}</td>
+      <td data-label="Tokens this month" class="num">${num(p.tokens_this_month)}</td>
+      <td data-label="Last minute" class="num">${p.requests_per_minute ? `${p.requests_last_minute} / ${p.requests_per_minute}` : '—'}</td>
     </tr>`;
     });
   $('usage-table').innerHTML = `<thead><tr><th>Provider</th><th>Tier</th><th>Requests today</th><th>Share</th><th>Daily cap</th><th>Tokens this month</th><th>Last minute</th></tr></thead><tbody>${rows.join('')}</tbody>`;
@@ -261,13 +261,14 @@ function renderMonitoring() {
     .map((card) => `<div class="card ${card.cls || ''}"><div class="label">${esc(card.label)}</div><div class="value">${esc(card.value)}</div></div>`)
     .join('');
 
+  const detailOf = (event) => event.reason || event.model || '';
   const rows = (data.events || []).map((event) => `<tr>
-      <td class="num">${esc(new Date(event.ts).toLocaleTimeString())}</td>
-      <td>${esc(event.provider)}</td>
-      <td><span class="state ${event.ok ? 'ok' : 'bad'}"><i></i>${event.ok ? 'ok' : 'failed'}</span></td>
-      <td class="num">${event.status || '—'}</td>
-      <td class="num">${event.ms} ms</td>
-      <td class="wrap">${esc(event.reason || event.model || '')}</td>
+      <td class="primary num">${esc(new Date(event.ts).toLocaleTimeString())}</td>
+      <td data-label="Provider">${esc(event.provider)}</td>
+      <td data-label="Result"><span class="state ${event.ok ? 'ok' : 'bad'}"><i></i>${event.ok ? 'ok' : 'failed'}</span></td>
+      <td data-label="Status" class="num">${event.status || '—'}</td>
+      <td data-label="Took" class="num">${event.ms} ms</td>
+      <td data-label="Detail" class="wrap" title="${esc(detailOf(event))}">${esc(detailOf(event).slice(0, 160))}${detailOf(event).length > 160 ? '…' : ''}</td>
     </tr>`);
   $('events-table').innerHTML = `<thead><tr><th>Time</th><th>Provider</th><th>Result</th><th>Status</th><th>Took</th><th>Detail</th></tr></thead>
     <tbody>${rows.length ? rows.join('') : '<tr><td colspan="6" class="muted">No requests yet in this run.</td></tr>'}</tbody>`;
