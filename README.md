@@ -72,8 +72,8 @@ Free tier keys are yours; the server never invents them and never logs them.
   plaintext file. `keys.enc` is AES-256-GCM with a scrypt-derived key, mode 600, and is gitignored.
   The server decrypts it at startup when `LLMFUSION_MASTER_KEY` is set.
 
-`providers.json` carries 43 entries: 23 recurring free tiers, 20 one-time credits, and 4 local
-runtimes. Every remote endpoint was probed on 2026-12-25 and 39 of 39 answered (401, 403, 400,
+`providers.json` carries 60 entries: 27 recurring free tiers, 33 one-time credits, and 4 local
+runtimes. Every remote endpoint was probed on 2026-12-25 and 56 of 56 answered (401, 403, 400,
 404 or 200 - anything but a dead host); each entry records that result in `verification`. Re-check
 them any time with `npm run verify`, which re-probes every endpoint and rewrites the dates.
 

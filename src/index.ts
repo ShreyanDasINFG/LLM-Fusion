@@ -11,7 +11,7 @@ import { ResponseCache } from './core/cache.js';
 import { createServer } from './api/server.js';
 import { createLogger } from './core/log.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
