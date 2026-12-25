@@ -83,7 +83,7 @@
       "notes": "Free key from aistudio.google.com, no card.",
       "docs_url": "https://ai.google.dev/gemini-api/docs/rate-limits",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 400,
         "reachable": true
       }
@@ -104,7 +104,7 @@
       "notes": "Free key from console.groq.com.",
       "docs_url": "https://console.groq.com/docs/rate-limits",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -125,7 +125,7 @@
       },
       "notes": "Temporary credit, not a recurring free tier.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -146,7 +146,7 @@
       "notes": "Only :free model ids are used.",
       "docs_url": "https://openrouter.ai/docs/api-reference/limits",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -167,7 +167,7 @@
       "notes": "Free key from build.nvidia.com. Model ids rotate: check /v1/models.",
       "docs_url": "https://build.nvidia.com",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -186,7 +186,7 @@
       },
       "notes": "Free key from z.ai.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -205,7 +205,7 @@
       },
       "notes": "Needs a mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -226,8 +226,46 @@
       "docs_url": "https://dash.llm7.io",
       "notes": "Instant free signup, no card. Keyless access is refused: it answers 401 without a key.",
       "verification": {
-        "checked_at": "2026-12-25T09:52:00.000Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "kilo",
+      "label": "Kilo Gateway",
+      "base_url": "https://api.kilo.ai/api/openrouter/v1/chat/completions",
+      "model": "kilo-auto/free",
+      "tier": "permanent",
+      "priority": 66,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_KILO",
+      "free": {
+        "notes": "Kilo Auto Free, no published token cap"
+      },
+      "notes": "Free models via Kilo; limits per third-party catalogue.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "opencode-zen",
+      "label": "OpenCode Zen",
+      "base_url": "https://opencode.ai/zen/v1/chat/completions",
+      "model": "grok-code",
+      "tier": "permanent",
+      "priority": 67,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_OPENCODE",
+      "free": {
+        "notes": "free coding models listed"
+      },
+      "notes": "Free coding models; per third-party catalogue.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 400,
         "reachable": true
       }
     },
@@ -246,7 +284,7 @@
       },
       "notes": "Replace ACCOUNT_ID in base_url with the Cloudflare account id.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 404,
         "reachable": true
       }
@@ -266,7 +304,7 @@
       },
       "notes": "Free trial key from dashboard.cohere.com.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -287,7 +325,7 @@
       "notes": "Uses a GitHub token with models:read. His own account already exists; no card.",
       "docs_url": "https://docs.github.com/en/github-models",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 200,
         "reachable": true
       }
@@ -306,7 +344,7 @@
       },
       "notes": "Free models after identity verification.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -326,7 +364,27 @@
       },
       "notes": "Needs an Alibaba Cloud binding; mainland-China identity check.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "arli",
+      "label": "Arli AI",
+      "base_url": "https://api.arliai.com/v1/chat/completions",
+      "model": "Llama-3.3-70B-Instruct",
+      "tier": "permanent",
+      "priority": 120,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_ARLI",
+      "free": {
+        "requests_per_day": 300,
+        "notes": "free tier with daily limits"
+      },
+      "notes": "Free tier key from arliai.com.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -346,7 +404,7 @@
       },
       "notes": "Free tier key from chutes.ai.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -365,7 +423,7 @@
       },
       "notes": "Free key from cloud.sambanova.ai.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -385,7 +443,7 @@
       },
       "notes": "Free endpoints, no card.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 429,
         "reachable": true
       }
@@ -404,7 +462,7 @@
       },
       "notes": "Free tier key from console.scaleway.com.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -424,7 +482,7 @@
       },
       "notes": "Router with a free daily allowance.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -445,7 +503,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -466,7 +524,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -487,7 +545,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 403,
         "reachable": true
       }
@@ -508,7 +566,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -529,7 +587,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 404,
         "reachable": true
       }
@@ -550,7 +608,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -571,7 +629,7 @@
       },
       "notes": "Signup tokens only; paid after.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -592,7 +650,7 @@
       },
       "notes": "Free plan exists but is heavily limited.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -613,7 +671,7 @@
       },
       "notes": "Free quota on new accounts.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -634,7 +692,7 @@
       },
       "notes": "Mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -655,7 +713,7 @@
       },
       "notes": "Mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -674,7 +732,7 @@
       },
       "notes": "Mainland-China account; limits per third-party catalogue.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -695,7 +753,7 @@
       },
       "notes": "Mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -716,7 +774,7 @@
       },
       "notes": "Mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 400,
         "reachable": true
       }
@@ -737,7 +795,7 @@
       },
       "notes": "Mainland-China account.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -758,7 +816,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -779,7 +837,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -800,7 +858,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 400,
         "reachable": true
       }
@@ -821,7 +879,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -842,7 +900,7 @@
       },
       "notes": "Temporary credit.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
       }
@@ -861,8 +919,281 @@
       },
       "notes": "Free models, limits per third-party catalogue.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 403,
+        "reachable": true
+      }
+    },
+    {
+      "id": "moonshot",
+      "label": "Moonshot (Kimi)",
+      "base_url": "https://api.moonshot.ai/v1/chat/completions",
+      "model": "kimi-k2-0905-preview",
+      "tier": "trial",
+      "priority": 400,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_MOONSHOT",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 90,
+        "notes": "signup credit"
+      },
+      "notes": "Temporary credit.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "minimax",
+      "label": "MiniMax",
+      "base_url": "https://api.minimax.io/v1/text/chatcompletion_v2",
+      "model": "MiniMax-Text-01",
+      "tier": "trial",
+      "priority": 401,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_MINIMAX",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 90,
+        "notes": "signup credit"
+      },
+      "notes": "Temporary credit; response shape is MiniMax's own.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "stepfun",
+      "label": "StepFun",
+      "base_url": "https://api.stepfun.com/v1/chat/completions",
+      "model": "step-2-16k",
+      "tier": "trial",
+      "priority": 402,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_STEPFUN",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 90,
+        "notes": "free quota"
+      },
+      "notes": "Mainland-China account.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "sensetime",
+      "label": "SenseNova",
+      "base_url": "https://api.sensenova.cn/compatible-mode/v1/chat/completions",
+      "model": "SenseChat-5",
+      "tier": "trial",
+      "priority": 403,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_SENSETIME",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 90,
+        "notes": "free quota"
+      },
+      "notes": "Mainland-China account.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "aimlapi",
+      "label": "AI/ML API",
+      "base_url": "https://api.aimlapi.com/v1/chat/completions",
+      "model": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "tier": "trial",
+      "priority": 406,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_AIMLAPI",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "free tier with limits"
+      },
+      "notes": "Free tier exists; limits per provider docs.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "electronhub",
+      "label": "Electron Hub",
+      "base_url": "https://api.electronhub.ai/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "tier": "trial",
+      "priority": 408,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_ELECTRONHUB",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "community free tier"
+      },
+      "notes": "Community provider; treat as trial.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "naga",
+      "label": "NagaAI",
+      "base_url": "https://api.naga.ac/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "tier": "trial",
+      "priority": 409,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_NAGA",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "community free tier"
+      },
+      "notes": "Community provider; treat as trial.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "voidai",
+      "label": "VoidAI",
+      "base_url": "https://api.voidai.app/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "tier": "trial",
+      "priority": 410,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_VOIDAI",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "community free tier"
+      },
+      "notes": "Community provider; treat as trial.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "pawan",
+      "label": "Pawan.krd",
+      "base_url": "https://api.pawan.krd/v1/chat/completions",
+      "model": "gpt-3.5-turbo",
+      "tier": "trial",
+      "priority": 412,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_PAWAN",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "free key, shared pool"
+      },
+      "notes": "Free key on request; shared capacity.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "airforce",
+      "label": "Airforce",
+      "base_url": "https://api.airforce/v1/chat/completions",
+      "model": "gpt-4o-mini",
+      "tier": "trial",
+      "priority": 413,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_AIRFORCE",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "free tier, paid for premium models"
+      },
+      "notes": "Free tier only for its own model list.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 402,
+        "reachable": true
+      }
+    },
+    {
+      "id": "gmicloud",
+      "label": "GMI Cloud",
+      "base_url": "https://api.gmi-serving.com/v1/chat/completions",
+      "model": "deepseek-ai/DeepSeek-V3",
+      "tier": "trial",
+      "priority": 414,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_GMI",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "signup credit"
+      },
+      "notes": "Temporary credit.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 404,
+        "reachable": true
+      }
+    },
+    {
+      "id": "infermatic",
+      "label": "Infermatic",
+      "base_url": "https://api.infermatic.ai/v1/chat/completions",
+      "model": "Llama-3.3-70B",
+      "tier": "trial",
+      "priority": 415,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_INFERMATIC",
+      "free": {
+        "credits_usd": 0,
+        "credit_valid_days": 30,
+        "notes": "trial credit"
+      },
+      "notes": "Temporary credit.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "perplexity",
+      "label": "Perplexity",
+      "base_url": "https://api.perplexity.ai/chat/completions",
+      "model": "sonar",
+      "tier": "trial",
+      "priority": 416,
+      "cooldown_seconds": 60,
+      "api_key_env": "LLMFUSION_KEY_PERPLEXITY",
+      "free": {
+        "credits_usd": 5,
+        "credit_valid_days": 30,
+        "notes": "monthly credit on some plans"
+      },
+      "notes": "Temporary credit only; paid after.",
+      "verification": {
+        "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 401,
         "reachable": true
       }
     },
@@ -880,7 +1211,7 @@
       },
       "notes": "Keyless: works with no account at all.",
       "verification": {
-        "checked_at": "2026-12-25T10:21:41.827Z",
+        "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 200,
         "reachable": true
       }
