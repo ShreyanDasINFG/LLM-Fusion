@@ -1,8 +1,9 @@
 # LLM-Fusion
 
-One OpenAI-compatible endpoint in front of the free tiers of several AI providers.
-Backend only: no dashboard, no interactive menus. It starts, serves the API, routes,
-falls back, and keeps score of what each provider has left.
+One OpenAI-compatible endpoint in front of the free tiers of several AI providers, with a
+dashboard served by the same process. It starts, serves the API and the dashboard, routes,
+falls back, and keeps score of what each provider has left. There is no separate build step
+and no interactive terminal menu.
 
 ## What it does
 
@@ -83,6 +84,28 @@ Providers marked `keyless` (Pollinations, local runtimes) work with no account a
 `providers.json` also marks every entry `permanent` or `trial`, so a one-time credit is never
 mistaken for a recurring free tier; a trial stops routing once its `credit_valid_days` run out.
 
+## Local runtimes
+
+Ollama, LM Studio, llama.cpp (llama-server) and vLLM are catalogue entries with `kind: local`.
+At startup, and whenever you press Check local runtimes in the dashboard, each one is asked what
+it is serving (/api/tags for Ollama, /v1/models for the rest). A runtime that answers is switched
+on and its model id is taken from what it reported; one that does not answer stays off. An
+explicit Disable in the dashboard beats detection. The Edit button on a local row changes its base
+URL and model, which is how you point it at a server on another port or another machine.
+
+Verified against a real llama.cpp server (llama-cpp-python, stories260K.gguf, port 8099), pointed
+at from the dashboard's Edit path, then a chat request through the endpoint was served by it.
+Ollama's protocol was verified the same way against a local server speaking its API.
+
+## Making it work without signing up
+
+The only route that needs no account at all is Pollinations, and its anonymous tier allows about
+one reply every 45 seconds. Two things make that less painful: identical requests are answered
+from a short-lived cache, and a request that finds every provider cooling waits for the shortest
+cooldown (up to LLMFUSION_WAIT_FOR_FREE_SECONDS) instead of failing. When no provider has a key,
+the dashboard says so and links the free keys that need no card: Google AI Studio, Groq, LLM7 and
+GitHub Models (his GitHub account already exists).
+
 ## Configuration
 
 Copy `.env.example` to `.env`. Everything has a default:
@@ -95,6 +118,8 @@ Copy `.env.example` to `.env`. Everything has a default:
 | `LLMFUSION_STATE_PATH` | `state/quota.json` | where counters persist across restarts |
 | `LLMFUSION_TIMEOUT_MS` | `45000` | per-attempt upstream timeout |
 | `LLMFUSION_MASTER_KEY` | unset | passphrase for `keys.enc` |
+| `LLMFUSION_CACHE_TTL_SECONDS` | `300` | how long an identical request is answered from cache |
+| `LLMFUSION_WAIT_FOR_FREE_SECONDS` | `60` | how long a request may wait for a cooling free tier |
 
 ## Tests
 

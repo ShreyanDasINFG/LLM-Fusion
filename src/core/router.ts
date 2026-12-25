@@ -41,6 +41,8 @@ export interface RouterOptions {
   defaultTimeoutMs?: number;
   defaultCooldownSeconds?: number;
   onEvent?: (event: RequestEvent) => void;
+  /** When every usable provider is only cooling down, wait this long for the shortest cooldown. */
+  waitForCooldownMs?: number;
 }
 
 function extractTokens(text: string): number | undefined {
@@ -66,6 +68,7 @@ export class Router {
   private defaultTimeoutMs: number;
   private defaultCooldownSeconds: number;
   private readonly onEvent?: (event: RequestEvent) => void;
+  private waitForCooldownMs: number;
 
   constructor(options: RouterOptions) {
     this.providers = options.providers;
@@ -76,6 +79,26 @@ export class Router {
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 45_000;
     this.defaultCooldownSeconds = options.defaultCooldownSeconds ?? 60;
     if (options.onEvent) this.onEvent = options.onEvent;
+    this.waitForCooldownMs = options.waitForCooldownMs ?? 0;
+  }
+
+  setWaitForCooldown(ms: number): void {
+    this.waitForCooldownMs = Math.max(0, ms);
+  }
+
+  /** Shortest remaining cooldown among candidates that are otherwise usable. */
+  private shortestCooldownMs(body: ChatRequestBody): number {
+    let shortest = Number.POSITIVE_INFINITY;
+    for (const provider of this.candidates(body.model)) {
+      const key = this.keys.get(provider);
+      const decision = this.quota.decision(provider, key !== undefined);
+      if (decision.ok) return 0;
+      if (decision.reason === 'cooldown' && decision.detail) {
+        const seconds = Number(decision.detail.replace(/[^0-9]/g, ''));
+        if (Number.isFinite(seconds)) shortest = Math.min(shortest, seconds * 1000);
+      }
+    }
+    return Number.isFinite(shortest) ? shortest : Number.POSITIVE_INFINITY;
   }
 
   /** Applies operator settings changed at runtime, without a restart. */
@@ -109,6 +132,18 @@ export class Router {
   }
 
   async chat(body: ChatRequestBody): Promise<RouteOutcome> {
+    const first = await this.attempt(body);
+    if (first.ok || this.waitForCooldownMs <= 0) return first;
+    // Nothing was ready, but a free tier may be about to come back: wait once, then retry.
+    const wait = this.shortestCooldownMs(body);
+    if (!Number.isFinite(wait) || wait <= 0 || wait > this.waitForCooldownMs) return first;
+    this.logger.info('waiting_for_cooldown', { wait_ms: wait });
+    await new Promise((resolve) => setTimeout(resolve, wait + 250));
+    const second = await this.attempt(body);
+    return second.ok ? second : { ...second, skipped: [...first.skipped, ...second.skipped], attempts: [...first.attempts, ...second.attempts] };
+  }
+
+  private async attempt(body: ChatRequestBody): Promise<RouteOutcome> {
     const attempts: Attempt[] = [];
     const skipped: Skip[] = [];
     const stream = body.stream === true;

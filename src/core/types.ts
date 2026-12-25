@@ -12,6 +12,7 @@ export interface FreeLimits {
 export interface ProviderConfig {
   id: string;
   label?: string;
+  kind?: 'cloud' | 'local';
   base_url: string;
   model: string;
   api_key_env?: string;

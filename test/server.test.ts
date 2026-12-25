@@ -9,6 +9,7 @@ import { QuotaTracker } from '../src/core/quota.js';
 import { KeyStore } from '../src/core/keystore.js';
 import { SettingsStore } from '../src/core/settings.js';
 import { EventLog } from '../src/core/events.js';
+import { ResponseCache } from '../src/core/cache.js';
 import type { ProviderConfig } from '../src/core/types.js';
 import { join } from 'node:path';
 
@@ -23,6 +24,7 @@ async function start(providers: ProviderConfig[], fetchImpl: typeof fetch): Prom
   const keys = new KeyStore({});
   const settings = new SettingsStore();
   const events = new EventLog(50);
+  const cache = new ResponseCache(60_000);
   const router = new Router({ providers, keys, quota, fetchImpl, onEvent: (event) => events.push(event) });
   const server = createServer({
     router,
@@ -31,6 +33,7 @@ async function start(providers: ProviderConfig[], fetchImpl: typeof fetch): Prom
     keys,
     settings,
     events,
+    cache,
     version: 'test',
     publicDir: join(process.cwd(), 'public'),
     config: { port: 0, host: '127.0.0.1', statePath: '/tmp/x.json', timeoutMs: 45000, cooldownSeconds: 60, apiTokenRequired: false },
@@ -88,6 +91,27 @@ test('returns 502 with the attempt list when every provider refuses', async () =
     const body = (await res.json()) as { attempted: Array<{ provider: string; ok: boolean }> };
     assert.equal(body.attempted.length, 2);
     assert.equal(body.attempted.every((a) => a.ok === false), true);
+  } finally {
+    server.close();
+  }
+});
+
+test('a repeated request is answered from cache without calling the provider', async () => {
+  const providers = [provider('a')];
+  let calls = 0;
+  const { server, base } = await start(providers, async () => {
+    calls += 1;
+    return okBody('cached answer');
+  });
+  try {
+    const payload = JSON.stringify({ messages: [{ role: 'user', content: 'same question' }] });
+    const first = await fetch(`${base}/v1/chat/completions`, { method: 'POST', body: payload });
+    assert.equal(first.headers.get('x-llm-fusion-cache'), 'miss');
+    const second = await fetch(`${base}/v1/chat/completions`, { method: 'POST', body: payload });
+    assert.equal(second.headers.get('x-llm-fusion-cache'), 'hit');
+    assert.equal(calls, 1);
+    const body = (await second.json()) as { choices: Array<{ message: { content: string } }> };
+    assert.equal(body.choices[0]?.message.content, 'cached answer');
   } finally {
     server.close();
   }

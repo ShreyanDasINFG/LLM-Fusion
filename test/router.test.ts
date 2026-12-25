@@ -105,6 +105,30 @@ test('reports every attempt when no provider answers', async () => {
   assert.equal(outcome.attempts.every((a) => a.ok === false), true);
 });
 
+test('waits out a short cooldown when nothing else can answer', async () => {
+  const providers = [provider('only')];
+  const quota = new QuotaTracker(providers);
+  let calls = 0;
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota,
+    waitForCooldownMs: 2_000,
+    fetchImpl: async () => {
+      calls += 1;
+      return calls === 1 ? refusal(429) : okResponse('after the wait');
+    },
+  });
+
+  const first = await router.chat({ messages: [{ role: 'user', content: 'one' }] });
+  assert.equal(first.ok, false);
+
+  quota.recordFailure(providers[0] as never, 'http 429', 1);
+  const second = await router.chat({ messages: [{ role: 'user', content: 'two' }] });
+  assert.equal(second.ok, true);
+  assert.equal(calls, 2, 'the first attempt of the second request was skipped, then retried after the wait');
+});
+
 test('network errors fall through to the next provider', async () => {
   const providers = [provider('a', { priority: 1 }), provider('b', { priority: 2 })];
   const router = new Router({
