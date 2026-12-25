@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-25",
+  "providers": [
+    {
+      "id": "pollinations",
+      "label": "Pollinations",
+      "base_url": "https://text.pollinations.ai/openai",
+      "model": "openai",
+      "keyless": true,
+      "tier": "permanent",
+      "free": { "requests_per_day": null, "notes": "anonymous tier, no key, best effort; measured about one reply per 45s per network" },
+      "priority": 90,
+      "cooldown_seconds": 45,
+      "notes": "Keyless. Used as the always-available floor when nothing else has a key."
+    },
+    {
+      "id": "gemini",
+      "label": "Google AI Studio (Gemini)",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "model": "gemini-2.5-flash",
+      "api_key_env": "LLMFUSION_KEY_GEMINI",
+      "tier": "permanent",
+      "free": { "requests_per_day": 250, "requests_per_minute": 10, "notes": "free API key tier: 250 requests/day, 10/minute" },
+      "priority": 10,
+      "cooldown_seconds": 60,
+      "docs_url": "https://ai.google.dev/gemini-api/docs/rate-limits",
+      "notes": "Free API key from aistudio.google.com. No card."
+    },
+    {
+      "id": "groq",
+      "label": "Groq",
+      "base_url": "https://api.groq.com/openai/v1/chat/completions",
+      "model": "openai/gpt-oss-120b",
+      "api_key_env": "LLMFUSION_KEY_GROQ",
+      "tier": "permanent",
+      "free": { "requests_per_day": 1000, "notes": "free tier is capped per model per day; 1000/day used here as a conservative ceiling" },
+      "priority": 20,
+      "cooldown_seconds": 60,
+      "docs_url": "https://console.groq.com/docs/rate-limits",
+      "notes": "Free key from console.groq.com. Limit not independently verified; conservative ceiling."
+    },
+    {
+      "id": "openrouter",
+      "label": "OpenRouter (:free models)",
+      "base_url": "https://openrouter.ai/api/v1/chat/completions",
+      "model": "meta-llama/llama-3.3-70b-instruct:free",
+      "api_key_env": "LLMFUSION_KEY_OPENROUTER",
+      "tier": "permanent",
+      "free": { "requests_per_day": 50, "notes": "50/day on :free models without a top-up; a paid top-up would raise it, which we do not do" },
+      "priority": 30,
+      "cooldown_seconds": 60,
+      "docs_url": "https://openrouter.ai/docs/api-reference/limits",
+      "notes": "Free key from openrouter.ai. Only :free model ids are used."
+    },
+    {
+      "id": "nvidia",
+      "label": "NVIDIA NIM",
+      "base_url": "https://integrate.api.nvidia.com/v1/chat/completions",
+      "model": "meta/llama-3.3-70b-instruct",
+      "api_key_env": "LLMFUSION_KEY_NVIDIA",
+      "tier": "permanent",
+      "free": { "requests_per_day": null, "requests_per_minute": 40, "notes": "free developer tier, about 40 requests/minute; no published daily cap" },
+      "priority": 40,
+      "cooldown_seconds": 60,
+      "docs_url": "https://build.nvidia.com",
+      "notes": "Free key from build.nvidia.com."
+    },
+    {
+      "id": "zai",
+      "label": "Z.AI GLM Flash",
+      "base_url": "https://api.z.ai/api/paas/v4/chat/completions",
+      "model": "glm-4.5-flash",
+      "api_key_env": "LLMFUSION_KEY_ZAI",
+      "tier": "permanent",
+      "free": { "requests_per_day": null, "notes": "flash models listed as free with no published token cap" },
+      "priority": 50,
+      "cooldown_seconds": 60,
+      "notes": "Free key from z.ai. Limits per third-party catalogue, not independently verified."
+    },
+    {
+      "id": "ollama",
+      "label": "Ollama (local)",
+      "base_url": "http://127.0.0.1:11434/v1/chat/completions",
+      "model": "llama3.2",
+      "keyless": true,
+      "tier": "permanent",
+      "enabled": false,
+      "free": { "requests_per_day": null, "notes": "local model, no quota" },
+      "priority": 5,
+      "cooldown_seconds": 30,
+      "notes": "Disabled by default. Set enabled=true if Ollama is running on the same machine."
+    },
+    {
+      "id": "cerebras",
+      "label": "Cerebras (trial credit)",
+      "base_url": "https://api.cerebras.ai/v1/chat/completions",
+      "model": "gpt-oss-120b",
+      "api_key_env": "LLMFUSION_KEY_CEREBRAS",
+      "tier": "trial",
+      "free": { "credits_usd": 5, "credit_valid_days": 30, "notes": "one-time $5 credit, 30 days, card required at signup" },
+      "priority": 60,
+      "cooldown_seconds": 60,
+      "notes": "Temporary, not a recurring free tier. Requires a card, so it stays off unless he ever signs up."
+    }
+  ]
+}
