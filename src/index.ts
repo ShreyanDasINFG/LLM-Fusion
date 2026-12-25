@@ -13,6 +13,14 @@ import { createLogger } from './core/log.js';
 
 export const VERSION = '0.4.1';
 
+// A clear message beats a stack trace when the runtime is too old for fetch/AbortSignal.timeout.
+const [major = 0, minor = 0] = process.versions.node.split('.').map((part) => Number(part));
+if (major < 20 || (major === 20 && minor < 10)) {
+  console.error(`LLM-Fusion needs Node 20.10 or newer; this is ${process.versions.node}.`);
+  console.error('Install a newer Node (https://nodejs.org) or run it in Termux: pkg install nodejs');
+  process.exit(1);
+}
+
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
 const catalogue = loadCatalogue(config.cataloguePath);
@@ -60,6 +68,20 @@ const server = createServer({
   ...(config.apiToken ? { apiToken: config.apiToken } : {}),
 });
 
+server.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${config.port} is already in use.`);
+    console.error(`Start on another port:  LLMFUSION_PORT=20129 npm start`);
+    process.exit(1);
+  }
+  if (error.code === 'EACCES') {
+    console.error(`Not allowed to bind ${config.host}:${config.port}. Try LLMFUSION_HOST=127.0.0.1 and a port above 1024.`);
+    process.exit(1);
+  }
+  console.error('Server error:', error.message);
+  process.exit(1);
+});
+
 server.listen(config.port, config.host, () => {
   logger.info('listening', {
     host: config.host,
@@ -70,6 +92,28 @@ server.listen(config.port, config.host, () => {
     api_token_required: Boolean(config.apiToken),
     dashboard: `http://${config.host === '0.0.0.0' ? 'localhost' : config.host}:${config.port}/`,
   });
+
+  // Plain-language banner for a first run; the JSON line above is for logs and operators.
+  const shown = config.host === '0.0.0.0' ? 'localhost' : config.host;
+  const keyed = catalogue.providers.filter((provider) => !provider.keyless && keys.has(provider)).length;
+  const lines = [
+    '',
+    `  LLM-Fusion ${VERSION} is running`,
+    '',
+    `  Dashboard   http://${shown}:${config.port}/`,
+    `  Endpoint    http://${shown}:${config.port}/v1/chat/completions`,
+    `  Providers   ${catalogue.providers.length} in the catalogue, ${keyed} with a key`,
+    '',
+  ];
+  if (keyed === 0) {
+    lines.push('  No provider key yet, so requests go through the one free route that needs');
+    lines.push('  no account, at about one reply every 45 seconds. Add a free key in the');
+    lines.push('  dashboard (Keys) to go faster. Press Ctrl+C to stop.');
+  } else {
+    lines.push('  Press Ctrl+C to stop.');
+  }
+  lines.push('');
+  process.stdout.write(lines.join('\n') + '\n');
 });
 
 // Local runtimes are detected after the port is open so a slow probe never delays startup.

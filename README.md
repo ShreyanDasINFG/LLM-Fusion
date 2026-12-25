@@ -1,144 +1,95 @@
 # LLM-Fusion
 
-One OpenAI-compatible endpoint in front of the free tiers of several AI providers, with a
-dashboard served by the same process. It starts, serves the API and the dashboard, routes,
-falls back, and keeps score of what each provider has left. There is no separate build step
-and no interactive terminal menu.
+One OpenAI-compatible endpoint in front of 60 AI providers: free tiers, one-time credits kept separate, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
 
-## What it does
+![The dashboard: providers ready, requests and tokens today, cache hits, and the keyless notice](docs/dashboard.png)
 
-- `GET /` - the dashboard. Served by the same process from `public/`, plain HTML/CSS/JS, no build step and no framework. Six views: overview, providers, keys, usage, monitoring, settings. Everything is managed there: enable and reorder providers, store keys, watch quotas, read the request log, change defaults.
-- `POST /v1/chat/completions` - the one endpoint. Same request shape as OpenAI, so any client that speaks that API can point at it.
-- `GET /v1/models` - `auto`, plus every `provider/model` you can pin by name.
-- `GET /health` - liveness plus how many providers are usable right now.
-- `GET /status` - per-provider counters, limits, cooldowns, and the permanent-vs-trial split.
+## Start
 
-Routing: providers are tried in `priority` order (lowest first). Providers that cannot be used
-(no key, disabled, cooling down, capped, expired credit) are reported as skipped and are never
-called; `x-llm-fusion-attempts` counts real upstream calls and `x-llm-fusion-skipped` counts the
-ones that were passed over, so a 502 body shows both lists. A provider is skipped when it
-has no key, is disabled, is cooling down after a failure, has hit its daily or per-minute
-request cap, has hit its monthly token cap, or is a trial whose credit window has expired.
-A refusal, rate limit, timeout, server error or network failure puts that provider on cooldown
-and the request moves to the next one. `x-llm-fusion-provider` on the response says who answered.
-
-## Dashboard
-
-Open `http://localhost:20128/` after starting the server (or `http://<phone-ip>:20128/` from another device on the same network).
-
-| View | What it does |
-| --- | --- |
-| Overview | readiness, requests and tokens today, 14-day chart, a separate strip for temporary credits |
-| Providers | routing order with up/down, enable/disable, tier badge, live state, counters, last error |
-| Keys | which providers have a key, paste a key to seal it into `keys.enc`, remove one |
-| Usage | daily totals for 7/14/30 days and today per provider |
-| Monitoring | attempts in the buffer, failures, last hour, and the recent attempt log |
-| Settings | upstream timeout and cooldown, applied without a restart, plus the runtime facts |
-
-The dashboard's own API is under `/api/` (`overview`, `providers`, `keys`, `analytics`, `events`, `settings`). There are no interactive terminal menus; the process only serves.
-
-**Who may reach it.** The dashboard and `/api/` are open on loopback. From another machine they need `Authorization: Bearer <LLMFUSION_API_TOKEN>` when that variable is set; with no token set, anyone who can reach the port can see and change settings, so bind `LLMFUSION_HOST=127.0.0.1` when it should stay on the machine.
-
-## Install and run
+Needs Node 20.10 or newer. Nothing else: no database, no native modules, two dev dependencies.
 
 ```bash
-git clone <repo> && cd LLM-Fusion
-npm install
-npm run build
-npm start
+git clone https://github.com/ShreyanDasINFG/LLM-Fusion && cd LLM-Fusion
+npm install && npm run serve
 ```
 
-Then, from another shell:
+`npm run serve` builds and starts the server. Open <http://localhost:20128/> for the dashboard, then send it a request:
 
 ```bash
-curl -s localhost:20128/v1/chat/completions \
+curl -s http://localhost:20128/v1/chat/completions \
   -H 'content-type: application/json' \
   -d '{"messages":[{"role":"user","content":"say hello"}]}'
 ```
 
-There is no build step beyond `tsc` and no runtime dependency: `package.json` has two dev
-dependencies (TypeScript and the Node types) and nothing else, so `npm install` cannot fail
-on a native module.
+From a phone on the same network, use `http://<machine-ip>:20128/`.
 
-## Keys
+## What it needs
 
-Free tier keys are yours; the server never invents them and never logs them.
+- **Node 20.10+.** The server checks at startup and prints what it found if the version is too old.
+- **Nothing else to try it.** With no keys and no local model it still answers through Pollinations, the one route that needs no account at all, and through any local runtime it finds on this machine.
+- **A free key to make it useful all day.** Every key below is free and needs no card.
 
-- **Environment**: `LLMFUSION_KEY_GEMINI`, `LLMFUSION_KEY_GROQ`, `LLMFUSION_KEY_OPENROUTER`,
-  `LLMFUSION_KEY_NVIDIA`, `LLMFUSION_KEY_ZAI`, `LLMFUSION_KEY_CEREBRAS`. Or put them in `.env`
-  (gitignored) - `npm start` reads it.
-- **Encrypted file** (optional): put `{"gemini":"...","groq":"..."}` in `keys.plain.json`, set
-  `LLMFUSION_MASTER_KEY` to a passphrase of 12+ characters, run `npm run seal`, then delete the
-  plaintext file. `keys.enc` is AES-256-GCM with a scrypt-derived key, mode 600, and is gitignored.
-  The server decrypts it at startup when `LLMFUSION_MASTER_KEY` is set.
+## The honest no-key limit
 
-`providers.json` carries 60 entries: 27 recurring free tiers, 33 one-time credits, and 4 local
-runtimes. Every remote endpoint was probed on 2026-12-25 and 56 of 56 answered (401, 403, 400,
-404 or 200 - anything but a dead host); each entry records that result in `verification`. Re-check
-them any time with `npm run verify`, which re-probes every endpoint and rewrites the dates.
+Fresh out of the box, exactly one route works: Pollinations' anonymous tier, about one reply every 45 seconds per network. Two things soften that. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to see the whole thing work end to end. It is not enough to use as a daily driver. One free key fixes that in about a minute.
 
-A `404` or `400` on a probe is not a failure: it is the provider answering without a key. A `0`
-would mean the host is gone, and those entries get removed rather than kept.
+## Free keys, what each one gets
 
-Providers marked `keyless` (Pollinations, local runtimes) work with no account at all.
-`providers.json` also marks every entry `permanent` or `trial`, so a one-time credit is never
-mistaken for a recurring free tier; a trial stops routing once its `credit_valid_days` run out.
-
-## Local runtimes
-
-Ollama, LM Studio, llama.cpp (llama-server) and vLLM are catalogue entries with `kind: local`.
-At startup, and whenever you press Check local runtimes in the dashboard, each one is asked what
-it is serving (/api/tags for Ollama, /v1/models for the rest). A runtime that answers is switched
-on and its model id is taken from what it reported; one that does not answer stays off. An
-explicit Disable in the dashboard beats detection. The Edit button on a local row changes its base
-URL and model, which is how you point it at a server on another port or another machine.
-
-Verified against a real llama.cpp server (llama-cpp-python, stories260K.gguf, port 8099), pointed
-at from the dashboard's Edit path, then a chat request through the endpoint was served by it.
-Ollama's protocol was verified the same way against a local server speaking its API.
-
-## Making it work without signing up
-
-The only route that needs no account at all is Pollinations, and its anonymous tier allows about
-one reply every 45 seconds. Two things make that less painful: identical requests are answered
-from a short-lived cache, and a request that finds every provider cooling waits for the shortest
-cooldown (up to LLMFUSION_WAIT_FOR_FREE_SECONDS) instead of failing. When no provider has a key,
-the dashboard says so and links the free keys that need no card: Google AI Studio, Groq, LLM7 and
-GitHub Models (his GitHub account already exists).
-
-## Configuration
-
-Copy `.env.example` to `.env`. Everything has a default:
-
-| Variable | Default | Meaning |
+| Provider | What a free key gets | Where to get it |
 | --- | --- | --- |
-| `LLMFUSION_PORT` | `20128` | listen port |
-| `LLMFUSION_HOST` | `0.0.0.0` | listen address (`127.0.0.1` to keep it local) |
-| `LLMFUSION_API_TOKEN` | unset | when set, `/v1/*` and `/status` require `Authorization: Bearer <token>` |
-| `LLMFUSION_STATE_PATH` | `state/quota.json` | where counters persist across restarts |
-| `LLMFUSION_TIMEOUT_MS` | `45000` | per-attempt upstream timeout |
-| `LLMFUSION_MASTER_KEY` | unset | passphrase for `keys.enc` |
-| `LLMFUSION_CACHE_TTL_SECONDS` | `300` | how long an identical request is answered from cache |
-| `LLMFUSION_WAIT_FOR_FREE_SECONDS` | `60` | how long a request may wait for a cooling free tier |
+| Google AI Studio (Gemini) | 250 requests/day, 10/minute, `gemini-2.5-flash` | <https://aistudio.google.com/apikey> |
+| Groq | 1,000 requests/day ceiling on a fast `gpt-oss-120b` | <https://console.groq.com/keys> |
+| OpenRouter (`:free` models only) | 50 requests/day without a top-up | <https://openrouter.ai/keys> |
+| GitHub Models | 50 requests/day with a GitHub account | <https://github.com/settings/tokens> (`models:read`) |
+| LLM7 | Instant signup, no published daily cap, ~80 models | <https://dash.llm7.io/#/api-keys> |
+| NVIDIA NIM | Free developer tier, ~40 requests/minute | <https://build.nvidia.com> |
+| Z.AI GLM Flash | Flash models free, no published cap | <https://z.ai> |
+| Cloudflare Workers AI | 10,000 Neurons/day (needs your account id in the base URL) | <https://dash.cloudflare.com/profile/api-tokens> |
+| Cerebras | One-time $5 credit, valid 30 days (marked `trial`, not a free tier) | <https://cloud.cerebras.ai> |
 
-## Tests
+Paste a key into the **Keys** view and it becomes the first route. Keys are sealed into `keys.enc` with AES-256-GCM when `LLMFUSION_MASTER_KEY` is set, or read from `LLMFUSION_KEY_<PROVIDER>` environment variables, and are never logged.
+
+## Local models count too
+
+Ollama, LM Studio, llama.cpp (`llama-server`) and vLLM are catalogue entries. At startup, and whenever you press **Check local runtimes**, each is asked what it is serving, and a runtime that answers is switched on with the model id it reported. The Edit button on a local row changes its base URL and model, so a server on another port or another machine works without touching the catalogue. Verified against a real llama.cpp server: pointed at it from the dashboard, then served requests through it.
+
+## The dashboard
+
+![Providers view: routing order, live state, and why each provider is skipped](docs/providers.png)
+
+Six views, plain HTML/CSS/JS served by the same process, no build step and no framework: **Overview** (readiness, today's requests and tokens, 14-day chart, temporary credits kept separate), **Providers** (routing order with up/down, enable/disable, tier, live state, counters, last error), **Keys**, **Usage** (daily totals and today per provider), **Monitoring** (buffer, failures, latency, recent attempts), **Settings** (timeout and cooldown, applied without a restart).
+
+There are no interactive terminal menus. The process only serves. The dashboard and `/api/` are open on loopback; from another machine they need `Authorization: Bearer <LLMFUSION_API_TOKEN>` when that variable is set, so set it, or bind `LLMFUSION_HOST=127.0.0.1`, before exposing the port.
+
+## The API in one table
+
+| Route | What it does |
+| --- | --- |
+| `POST /v1/chat/completions` | The one endpoint. OpenAI request shape; streaming supported. |
+| `GET /v1/models` | `auto`, plus every `provider/model` you can pin by name. |
+| `GET /health` | Liveness, version, providers usable right now. |
+| `GET /status` | Per-provider counters, limits, cooldowns, permanent-vs-trial split. |
+
+Response headers say what happened: `x-llm-fusion-provider` (who answered), `x-llm-fusion-attempts` (real upstream calls), `x-llm-fusion-skipped` (providers passed over and why), `x-llm-fusion-cache` (`hit` or `miss`). Full routing rules and error shapes: [docs/API.md](docs/API.md).
+
+## What this does not do
+
+- **No tool-calling or vision translation.** Those fields pass through untouched to a provider that supports them; nothing is converted.
+- **No provider adapters beyond OpenAI-compatible HTTP.** A provider that needs a different auth header or a non-OpenAI body would need one written.
+- **No tokenizer.** Usage is counted from what the provider reports, so a provider that omits `usage` shows requests only.
+- **No per-user accounts.** One optional shared token, nothing more.
+- **The attempt log lives in memory** and resets when the process restarts. Quota counters persist in `state/`.
+- **Not a hosted service.** It is a single Node process you run, sized for one person and a phone.
+
+## Configuration and tests
+
+Everything has a default; `cp .env.example .env` only if you want to change something. Every variable is documented in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ```bash
-npm test
+npm test          # builds, then 36 tests on Node's built-in runner
+npm run verify    # re-probes every provider endpoint and rewrites providers.json dates
+npm run seal      # seal keys.plain.json into keys.enc
+npm run bump -- 0.5.0   # keeps package.json, package-lock.json and src/index.ts in step
 ```
 
-`npm test` builds and then runs the suite on Node's built-in test runner (no test framework
-dependency): key sealing, quota caps and trial expiry, routing and fallback, and the HTTP surface.
-
-## What is real and what is stubbed
-
-Real: the HTTP surface, routing order and fallback, cooldown and cap enforcement, the
-permanent/trial split, encrypted key storage, JSON-line logs with keys redacted, and the
-provider catalogue for seven free tiers plus local Ollama.
-
-Stubbed or not built yet: no per-provider quirk handling beyond OpenAI-compatible HTTP (a
-provider that needs a different auth header or a non-OpenAI body needs an adapter); usage is
-counted from what the provider reports in `usage`, not from a tokenizer, so a provider that
-omits `usage` shows requests only; no tool-calling or vision translation (those fields pass
-through untouched); the attempt log lives in memory and resets with the process; no request
-auth beyond the optional single token; no per-user accounts.
+MIT licensed. See [LICENSE](LICENSE).

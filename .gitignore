@@ -1,7 +1,19 @@
+# dependencies and build output
 node_modules/
 dist/
+*.tsbuildinfo
+
+# local state: quota counters, dashboard settings
 state/
+
+# secrets: the sealed key store and its plaintext source
 keys.enc
 keys.plain.json
 .env
+.env.*
+!.env.example
+
+# logs and editor noise
 *.log
+.DS_Store
+coverage/

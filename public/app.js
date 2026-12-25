@@ -66,7 +66,7 @@ function renderOverview() {
   if (data.keyless_only) {
     notice.hidden = false;
     notice.innerHTML =
-      'Running on the keyless tier: no provider has a key yet, so requests go through the one free route that needs no account, at roughly one reply every 45 seconds. ' +
+      'No provider key is set yet, so requests go to the routes that need no account: any local model runtime that is running, and Pollinations at roughly one reply every 45 seconds. ' +
       'A free key from any of these takes a minute and needs no card: ' +
       '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, ' +
       '<a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>, ' +
