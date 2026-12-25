@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Backend-only multi-provider LLM router behind one OpenAI-compatible endpoint.",
+  "description": "Multi-provider LLM router behind one OpenAI-compatible endpoint, with a dashboard served by the same process.",
   "engines": {
     "node": ">=20.10"
   },
