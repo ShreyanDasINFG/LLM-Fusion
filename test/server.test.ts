@@ -7,7 +7,10 @@ import { createServer } from '../src/api/server.js';
 import { Router } from '../src/core/router.js';
 import { QuotaTracker } from '../src/core/quota.js';
 import { KeyStore } from '../src/core/keystore.js';
+import { SettingsStore } from '../src/core/settings.js';
+import { EventLog } from '../src/core/events.js';
 import type { ProviderConfig } from '../src/core/types.js';
+import { join } from 'node:path';
 
 interface Running {
   server: Server;
@@ -18,8 +21,20 @@ interface Running {
 async function start(providers: ProviderConfig[], fetchImpl: typeof fetch): Promise<Running> {
   const quota = new QuotaTracker(providers);
   const keys = new KeyStore({});
-  const router = new Router({ providers, keys, quota, fetchImpl });
-  const server = createServer({ router, quota, providers, keys, version: 'test' });
+  const settings = new SettingsStore();
+  const events = new EventLog(50);
+  const router = new Router({ providers, keys, quota, fetchImpl, onEvent: (event) => events.push(event) });
+  const server = createServer({
+    router,
+    quota,
+    providers,
+    keys,
+    settings,
+    events,
+    version: 'test',
+    publicDir: join(process.cwd(), 'public'),
+    config: { port: 0, host: '127.0.0.1', statePath: '/tmp/x.json', timeoutMs: 45000, cooldownSeconds: 60, apiTokenRequired: false },
+  });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address() as AddressInfo;
