@@ -14,7 +14,9 @@
     "test": "npm run build && node --test dist/test/*.test.js",
     "seal": "node scripts/seal-keys.mjs",
     "verify": "node scripts/verify-providers.mjs --write",
-    "bump": "node scripts/bump-version.mjs"
+    "bump": "node scripts/bump-version.mjs",
+    "prestart": "node scripts/ensure-built.mjs",
+    "serve": "npm run build && npm start"
   },
   "devDependencies": {
     "typescript": "^5.6.3",
