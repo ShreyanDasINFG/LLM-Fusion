@@ -21,7 +21,7 @@ curl -s http://localhost:20128/v1/chat/completions \
   -d '{"messages":[{"role":"user","content":"say hello"}]}'
 ```
 
-From a phone on the same network, use `http://<machine-ip>:20128/`.
+From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboard is built for that too: below 700 px every table turns into stacked cards, so nothing is clipped and nothing needs sideways scrolling.
 
 ## What it needs
 
@@ -56,6 +56,12 @@ Ollama, LM Studio, llama.cpp (`llama-server`) and vLLM are catalogue entries. At
 ## The dashboard
 
 ![Providers view: routing order, live state, and why each provider is skipped](docs/providers.png)
+
+On a phone the same views stack into cards, one field per line, so a provider is still readable and every button is still in reach:
+
+| Phone: overview | Phone: providers |
+| --- | --- |
+| ![The overview on a 412 px phone screen](docs/dashboard-phone.png) | ![Provider cards on a phone](docs/providers-phone.png) |
 
 Six views, plain HTML/CSS/JS served by the same process, no build step and no framework: **Overview** (readiness, today's requests and tokens, 14-day chart, temporary credits kept separate), **Providers** (routing order with up/down, enable/disable, tier, live state, counters, last error), **Keys**, **Usage** (daily totals and today per provider), **Monitoring** (buffer, failures, latency, recent attempts), **Settings** (timeout and cooldown, applied without a restart).
 

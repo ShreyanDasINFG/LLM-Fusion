@@ -222,3 +222,83 @@ input:focus, .select:focus { outline: 1px solid var(--accent); border-color: var
   .sidebar-foot { margin: 0; }
   .main { padding: 16px; }
 }
+
+/* ---------- narrow screens: tables become stacked cards ---------- */
+@media (max-width: 700px) {
+  .main { padding: 14px 12px 48px; }
+  .panel { padding: 14px; }
+  .panel-head { flex-wrap: wrap; row-gap: 8px; }
+  .topbar { flex-wrap: wrap; row-gap: 10px; }
+  .cards { grid-template-columns: 1fr 1fr; }
+
+  /* nothing to scroll sideways, nothing clipped */
+  .table-wrap { overflow-x: visible; }
+
+  table.stack thead { display: none; }
+  table.stack,
+  table.stack tbody,
+  table.stack tr,
+  table.stack td { display: block; width: 100%; }
+
+  table.stack tr {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  table.stack tr:last-child { margin-bottom: 0; }
+
+  table.stack td {
+    border: 0;
+    padding: 3px 0;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: baseline;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    position: static;
+    box-shadow: none;
+    background: none;
+  }
+  table.stack td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  table.stack td.primary { display: block; padding: 0 0 8px; }
+  table.stack td.primary::before { display: none; }
+  table.stack td.wrap { max-width: none; }
+  table.stack td.actions { justify-content: flex-start; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  table.stack td.actions::before { display: none; }
+  table.stack tr.edit-row td { display: block; }
+  table.stack tr.edit-row td::before { display: none; }
+
+  /* two fields per row keeps the card list short */
+  table.stack.grid2 tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 6px; }
+  table.stack.grid2 td { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; }
+  table.stack.grid2 td.primary,
+  table.stack.grid2 td.actions,
+  table.stack.grid2 td.wrap { grid-column: 1 / -1; }
+  table.stack.grid2 td.actions { flex-direction: row; flex-wrap: wrap; padding-top: 8px; }
+
+  /* forms and long values */
+  .key-form { flex-wrap: wrap; }
+  .key-form input { width: 100%; min-width: 0; }
+  .form label, .form input { width: 100%; }
+  table.plain td { white-space: normal; overflow-wrap: anywhere; }
+  table.plain td:last-child { position: static; box-shadow: none; }
+
+  /* card values must not break mid-word ("read-only") */
+  .card { padding: 12px 14px; }
+  .card .value { font-size: 20px; overflow-wrap: normal; }
+
+  /* the 14-day chart cannot label every bar on a phone */
+  .chart { gap: 4px; }
+  .chart .bar-label { display: none; }
+  .chart .bar-wrap:nth-child(4n + 1) .bar-label { display: block; font-size: 9px; white-space: nowrap; }
+}
