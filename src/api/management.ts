@@ -3,6 +3,7 @@ import type { KeyStore } from '../core/keystore.js';
 import type { QuotaTracker } from '../core/quota.js';
 import type { SettingsStore } from '../core/settings.js';
 import type { EventLog } from '../core/events.js';
+import type { ResponseCache } from '../core/cache.js';
 import type { ProviderConfig } from '../core/types.js';
 
 export interface ManagementDeps {
@@ -11,6 +12,7 @@ export interface ManagementDeps {
   quota: QuotaTracker;
   settings: SettingsStore;
   events: EventLog;
+  cache?: ResponseCache;
   version: string;
   config: {
     port: number;
@@ -21,6 +23,7 @@ export interface ManagementDeps {
     apiTokenRequired: boolean;
   };
   applySettings?: (settings: { timeout_ms?: number; cooldown_seconds?: number }) => void;
+  refreshLocal?: () => Promise<unknown[]>;
 }
 
 function json(res: ServerResponse, status: number, payload: unknown): void {
@@ -56,6 +59,8 @@ function providerView(deps: ManagementDeps, provider: ProviderConfig) {
     id: provider.id,
     label: provider.label ?? provider.id,
     model: provider.model,
+    base_url: provider.base_url,
+    kind: provider.kind ?? 'cloud',
     tier: provider.tier,
     enabled: provider.enabled !== false,
     priority: provider.priority ?? 100,
@@ -102,7 +107,10 @@ export async function handleManagement(
       requests_today: totals.requests,
       tokens_today: totals.tokens,
       events: deps.events.stats(),
+      cache: deps.cache ? deps.cache.stats() : null,
       trial_providers: snapshot.trial.map((p) => p.id),
+      keyed_ready: all.filter((p) => p.ready && p.tier === 'permanent').length,
+      keyless_only: !deps.providers.some((p) => !p.keyless && deps.keys.has(p)),
       api_token_required: deps.config.apiTokenRequired,
     });
     return true;
@@ -128,12 +136,36 @@ export async function handleManagement(
       json(res, 400, { error: { message: (error as Error).message } });
       return true;
     }
-    const override: { enabled?: boolean; priority?: number } = {};
+    const override: { enabled?: boolean; priority?: number; base_url?: string; model?: string } = {};
     if (typeof body.enabled === 'boolean') override.enabled = body.enabled;
     if (typeof body.priority === 'number' && Number.isFinite(body.priority)) override.priority = Math.trunc(body.priority);
+    if (typeof body.base_url === 'string') {
+      const value = body.base_url.trim();
+      if (!/^https?:\/\/\S+$/.test(value)) {
+        json(res, 400, { error: { message: 'base_url must start with http:// or https://' } });
+        return true;
+      }
+      override.base_url = value;
+    }
+    if (typeof body.model === 'string' && body.model.trim()) override.model = body.model.trim();
     deps.settings.patch({ overrides: { [id]: override } });
     deps.settings.apply(deps.providers);
     json(res, 200, { provider: providerView(deps, provider) });
+    return true;
+  }
+
+  if (method === 'POST' && pathname === '/api/cache/clear') {
+    deps.cache?.clear();
+    json(res, 200, { cleared: true, cache: deps.cache ? deps.cache.stats() : null });
+    return true;
+  }
+
+  if (method === 'POST' && pathname === '/api/local/refresh') {
+    if (!deps.refreshLocal) {
+      json(res, 501, { error: { message: 'local detection is not enabled on this server' } });
+      return true;
+    }
+    json(res, 200, { runtimes: await deps.refreshLocal() });
     return true;
   }
 

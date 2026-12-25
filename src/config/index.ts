@@ -11,6 +11,8 @@ export interface AppConfig {
   apiToken?: string;
   defaultTimeoutMs: number;
   defaultCooldownSeconds: number;
+  cacheTtlMs: number;
+  waitForCooldownMs: number;
   logLevel: 'info' | 'debug';
   root: string;
 }
@@ -53,6 +55,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
     ...(apiToken ? { apiToken } : {}),
     defaultTimeoutMs: num(env.LLMFUSION_TIMEOUT_MS, 45_000),
     defaultCooldownSeconds: num(env.LLMFUSION_COOLDOWN_SECONDS, 60),
+    cacheTtlMs: num(env.LLMFUSION_CACHE_TTL_SECONDS, 300) * 1000,
+    waitForCooldownMs: num(env.LLMFUSION_WAIT_FOR_FREE_SECONDS, 60) * 1000,
     logLevel: env.LLMFUSION_LOG_LEVEL === 'debug' ? 'debug' : 'info',
   };
 }

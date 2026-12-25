@@ -9,6 +9,7 @@ import type { QuotaTracker } from '../core/quota.js';
 import type { Router } from '../core/router.js';
 import type { SettingsStore } from '../core/settings.js';
 import type { EventLog } from '../core/events.js';
+import type { ResponseCache } from '../core/cache.js';
 import { silentLogger } from '../core/log.js';
 import { handleManagement } from './management.js';
 
@@ -19,6 +20,7 @@ export interface ServerDeps {
   keys: KeyStore;
   settings: SettingsStore;
   events: EventLog;
+  cache?: ResponseCache;
   version: string;
   publicDir: string;
   config: {
@@ -30,6 +32,7 @@ export interface ServerDeps {
     apiTokenRequired: boolean;
   };
   applySettings?: (settings: { timeout_ms?: number; cooldown_seconds?: number }) => void;
+  refreshLocal?: () => Promise<unknown[]>;
   apiToken?: string;
   logger?: Logger;
   maxBodyBytes?: number;
@@ -89,9 +92,11 @@ export function createServer(deps: ServerDeps): Server {
     quota: deps.quota,
     settings: deps.settings,
     events: deps.events,
+    ...(deps.cache ? { cache: deps.cache } : {}),
     version: deps.version,
     config: deps.config,
     ...(deps.applySettings ? { applySettings: deps.applySettings } : {}),
+    ...(deps.refreshLocal ? { refreshLocal: deps.refreshLocal } : {}),
   };
 
   return createHttpServer(async (req, res) => {
@@ -206,6 +211,19 @@ export function createServer(deps: ServerDeps): Server {
         return;
       }
 
+      const cacheable = body.stream !== true && deps.cache !== undefined;
+      const cached = cacheable ? deps.cache?.get(body) : undefined;
+      if (cached) {
+        res.writeHead(200, {
+          ...CORS,
+          'content-type': cached.contentType,
+          'x-llm-fusion-provider': cached.provider,
+          'x-llm-fusion-cache': 'hit',
+        });
+        res.end(cached.text);
+        return;
+      }
+
       const outcome = await deps.router.chat(body);
 
       if (!outcome.ok) {
@@ -232,7 +250,14 @@ export function createServer(deps: ServerDeps): Server {
         return;
       }
 
-      res.writeHead(200, { ...headers, 'content-type': outcome.contentType ?? 'application/json' });
+      if (cacheable && outcome.text !== undefined) {
+        deps.cache?.set(body, {
+          text: outcome.text,
+          contentType: outcome.contentType ?? 'application/json',
+          provider: outcome.provider.id,
+        });
+      }
+      res.writeHead(200, { ...headers, 'content-type': outcome.contentType ?? 'application/json', 'x-llm-fusion-cache': 'miss' });
       res.end(outcome.text ?? '');
       return;
     }

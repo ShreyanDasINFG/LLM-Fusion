@@ -9,6 +9,9 @@ const state = {
   events: null,
   settings: null,
   usageDays: 14,
+  usageMetric: 'requests',
+  editingLocal: null,
+  localRuntimes: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -59,11 +62,31 @@ function renderChart(target, series, key) {
 function renderOverview() {
   const data = state.overview;
   if (!data) return;
+  const notice = $('keyless-notice');
+  if (data.keyless_only) {
+    notice.hidden = false;
+    notice.innerHTML =
+      'Running on the keyless tier: no provider has a key yet, so requests go through the one free route that needs no account, at roughly one reply every 45 seconds. ' +
+      'A free key from any of these takes a minute and needs no card: ' +
+      '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, ' +
+      '<a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>, ' +
+      '<a href="https://dash.llm7.io/#/api-keys" target="_blank" rel="noopener">LLM7</a>, ' +
+      '<a href="https://github.com/settings/tokens" target="_blank" rel="noopener">GitHub Models</a>. ' +
+      'Paste one into the Keys view and it becomes the first route.';
+  } else {
+    notice.hidden = true;
+  }
+
   const readiness = data.providers_total === 0 ? 0 : Math.round((data.providers_ready / data.providers_total) * 100);
   const cards = [
     { label: 'Providers ready', value: `${data.providers_ready}/${data.providers_total}`, sub: `${readiness}% of the catalogue`, cls: readiness === 100 ? 'accent' : 'warn' },
     { label: 'Requests today', value: num(data.requests_today), sub: 'across every provider' },
     { label: 'Tokens today', value: num(data.tokens_today), sub: 'as reported by providers' },
+    {
+      label: 'Cached replies',
+      value: num((data.cache && data.cache.hits) || 0),
+      sub: data.cache ? `${num(data.cache.entries)} entries kept` : 'cache off',
+    },
     {
       label: 'Key storage',
       value: data.key_writable ? 'writable' : 'read-only',
@@ -80,20 +103,29 @@ function renderOverview() {
   const total = series.reduce((sum, point) => sum + point.requests, 0);
   $('chart-note').textContent = `${num(total)} ${total === 1 ? 'request' : 'requests'} in the window`;
 
-  const trial = state.providers.filter((p) => p.tier === 'trial');
-  $('trial-panel').hidden = trial.length === 0;
-  if (trial.length) {
-    $('trial-note').textContent = 'These are one-time credits, not recurring free tiers. They stop routing when the credit window ends.';
-    $('trial-list').innerHTML = trial
-      .map((p) => {
-        const days = p.trial && p.trial.days_left !== null ? `${p.trial.days_left} days left` : 'window starts on first use';
-        return `<span class="chip">${esc(p.label)} · ${esc(days)} · ${p.ready ? 'usable' : esc(p.blocked_by || 'not ready')}</span>`;
-      })
-      .join('');
+  const trials = state.providers.filter((p) => p.tier === 'trial');
+  const activeTrials = trials.filter((p) => p.has_key || (p.trial && p.trial.days_left !== null));
+  $('trial-panel').hidden = trials.length === 0;
+  if (trials.length) {
+    if (activeTrials.length === 0) {
+      $('trial-note').textContent =
+        `${trials.length} one-time credits are in the catalogue and none are in use. ` +
+        'They are never counted as free tiers and never routed to until a key is added.';
+      $('trial-list').innerHTML = '';
+    } else {
+      $('trial-note').textContent = 'One-time credits in use. They stop routing when the credit window ends.';
+      $('trial-list').innerHTML = activeTrials
+        .map((p) => {
+          const days = p.trial && p.trial.days_left !== null ? `${p.trial.days_left} days left` : 'window starts on first use';
+          return `<span class="chip">${esc(p.label)} · ${esc(days)} · ${p.ready ? 'usable' : esc(p.blocked_by || 'not ready')}</span>`;
+        })
+        .join('');
+    }
   }
 }
 
 function providerState(provider) {
+  if (provider.kind === 'local' && !provider.enabled) return { cls: 'bad', text: 'not running' };
   if (!provider.enabled) return { cls: 'bad', text: 'disabled' };
   if (provider.ready) return { cls: 'ok', text: 'ready' };
   const reason = provider.blocked_by || 'not ready';
@@ -116,6 +148,17 @@ function renderProviders() {
     .map((provider, index, list) => {
       const st = providerState(provider);
       const cap = provider.requests_per_day ? ` / ${provider.requests_per_day}` : '';
+      const isLocal = provider.kind === 'local';
+      const editRow = state.editingLocal === provider.id
+        ? `<tr class="edit-row"><td colspan="8">
+             <div class="key-form">
+               <input type="text" data-edit-url="${esc(provider.id)}" value="${esc(provider.base_url)}" size="46">
+               <input type="text" data-edit-model="${esc(provider.id)}" value="${esc(provider.model)}" size="18">
+               <button class="btn small" data-save-local="${esc(provider.id)}">Save</button>
+               <button class="btn ghost small" data-cancel-local="1">Cancel</button>
+             </div>
+           </td></tr>`
+        : '';
       return `<tr>
         <td><strong>${esc(provider.label)}</strong><br><span class="muted">${esc(provider.model)}</span></td>
         <td><span class="badge ${provider.tier}">${esc(provider.tier)}</span></td>
@@ -128,8 +171,9 @@ function renderProviders() {
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="-1" ${index === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="1" ${index === list.length - 1 ? 'disabled' : ''}>↓</button>
           <button class="btn ghost small" data-toggle="${esc(provider.id)}" data-enabled="${provider.enabled ? 'false' : 'true'}">${provider.enabled ? 'Disable' : 'Enable'}</button>
+          ${isLocal ? `<button class="btn ghost small" data-edit-local="${esc(provider.id)}">Edit</button>` : ''}
         </td>
-      </tr>`;
+      </tr>${editRow}`;
     });
   $('providers-table').innerHTML = `<thead><tr>
       <th>Provider</th><th>Tier</th><th>State</th><th>Order</th><th>Requests today</th><th>Key</th><th>Last error</th><th></th>
@@ -168,27 +212,48 @@ function renderKeys() {
 
 function renderUsage() {
   const series = (state.analytics && state.analytics.series) || [];
-  renderChart($('usage-chart'), series, 'requests');
+  const metric = state.usageMetric;
+  renderChart($('usage-chart'), series, metric);
+
+  const totalRequests = series.reduce((sum, point) => sum + point.requests, 0);
+  const totalTokens = series.reduce((sum, point) => sum + point.tokens, 0);
+  const todayRequests = state.providers.reduce((sum, p) => sum + p.requests_today, 0) || 1;
+  const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
+  $('usage-summary').textContent =
+    `${plural(totalRequests, 'request')} and ${num(totalTokens)} tokens over ${series.length} days; ` +
+    `${plural(todayRequests, 'request')} today.`;
+
   const rows = state.providers
     .slice()
     .sort((a, b) => b.requests_today - a.requests_today)
-    .map((p) => `<tr>
+    .map((p) => {
+      const share = Math.round((p.requests_today / todayRequests) * 100);
+      return `<tr>
       <td><strong>${esc(p.label)}</strong></td>
       <td><span class="badge ${p.tier}">${esc(p.tier)}</span></td>
       <td class="num">${num(p.requests_today)}</td>
+      <td class="num">${p.requests_today ? share + '%' : '—'}</td>
       <td class="num">${p.requests_per_day ? num(p.requests_per_day) : '—'}</td>
       <td class="num">${num(p.tokens_this_month)}</td>
       <td class="num">${p.requests_per_minute ? `${p.requests_last_minute} / ${p.requests_per_minute}` : '—'}</td>
-    </tr>`);
-  $('usage-table').innerHTML = `<thead><tr><th>Provider</th><th>Tier</th><th>Requests today</th><th>Daily cap</th><th>Tokens this month</th><th>Last minute</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+    </tr>`;
+    });
+  $('usage-table').innerHTML = `<thead><tr><th>Provider</th><th>Tier</th><th>Requests today</th><th>Share</th><th>Daily cap</th><th>Tokens this month</th><th>Last minute</th></tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 
 function renderMonitoring() {
   const data = state.events;
   if (!data) return;
   const stats = data.stats || { total: 0, failed: 0, last_hour: 0 };
+  const events = data.events || [];
+  const latencies = events.filter((e) => e.ok).map((e) => e.ms).sort((a, b) => a - b);
+  const pct = (p) => (latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor((p / 100) * latencies.length))] : null);
+  const success = events.length ? Math.round(((events.length - events.filter((e) => !e.ok).length) / events.length) * 100) : null;
   const cards = [
     { label: 'Attempts in buffer', value: num(stats.total) },
+    { label: 'Success rate', value: success === null ? '—' : success + '%', cls: success !== null && success < 90 ? 'warn' : '' },
+    { label: 'Median latency', value: pct(50) === null ? '—' : pct(50) + ' ms' },
+    { label: 'p95 latency', value: pct(95) === null ? '—' : pct(95) + ' ms' },
     { label: 'Failed attempts', value: num(stats.failed), cls: stats.failed ? 'warn' : '' },
     { label: 'Last hour', value: num(stats.last_hour) },
   ];
@@ -312,6 +377,28 @@ $('usage-days').addEventListener('change', (event) => {
   loadView('usage').catch((error) => toast(error.message, true));
 });
 
+$('usage-metric').addEventListener('change', (event) => {
+  state.usageMetric = event.target.value;
+  renderUsage();
+});
+
+$('refresh-local').addEventListener('click', async () => {
+  const button = $('refresh-local');
+  button.disabled = true;
+  button.textContent = 'Checking…';
+  try {
+    const result = await api('/api/local/refresh', { method: 'POST' });
+    const running = (result.runtimes || []).filter((r) => r.running);
+    toast(running.length ? `found ${running.map((r) => r.label).join(', ')}` : 'no local runtime answered');
+    await loadView('providers');
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Check local runtimes';
+  }
+});
+
 document.addEventListener('click', async (event) => {
   const toggle = event.target.closest('[data-toggle]');
   if (toggle) {
@@ -343,6 +430,36 @@ document.addEventListener('click', async (event) => {
           api(`/api/providers/${provider.id}`, { method: 'PATCH', body: JSON.stringify({ priority: position * 10 }) }),
         ),
       );
+      await loadView('providers');
+    } catch (error) {
+      toast(error.message, true);
+    }
+    return;
+  }
+
+  const editLocal = event.target.closest('[data-edit-local]');
+  if (editLocal) {
+    state.editingLocal = state.editingLocal === editLocal.dataset.editLocal ? null : editLocal.dataset.editLocal;
+    renderProviders();
+    return;
+  }
+
+  if (event.target.closest('[data-cancel-local]')) {
+    state.editingLocal = null;
+    renderProviders();
+    return;
+  }
+
+  const saveLocal = event.target.closest('[data-save-local]');
+  if (saveLocal) {
+    const id = saveLocal.dataset.saveLocal;
+    const url = document.querySelector(`[data-edit-url="${id}"]`).value.trim();
+    const model = document.querySelector(`[data-edit-model="${id}"]`).value.trim();
+    try {
+      await api(`/api/providers/${id}`, { method: 'PATCH', body: JSON.stringify({ base_url: url, model }) });
+      await api('/api/local/refresh', { method: 'POST' });
+      state.editingLocal = null;
+      toast(`${id} updated`);
       await loadView('providers');
     } catch (error) {
       toast(error.message, true);

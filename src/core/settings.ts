@@ -5,6 +5,8 @@ import type { ProviderConfig } from './types.js';
 export interface ProviderOverride {
   enabled?: boolean;
   priority?: number;
+  base_url?: string;
+  model?: string;
 }
 
 export interface RuntimeSettings {
@@ -56,6 +58,8 @@ export class SettingsStore {
       if (!override) continue;
       if (override.enabled !== undefined) provider.enabled = override.enabled;
       if (override.priority !== undefined) provider.priority = override.priority;
+      if (override.base_url !== undefined) provider.base_url = override.base_url;
+      if (override.model !== undefined) provider.model = override.model;
     }
   }
 

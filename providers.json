@@ -3,6 +3,70 @@
   "updated_at": "2026-12-25",
   "providers": [
     {
+      "id": "ollama",
+      "label": "Ollama (local)",
+      "base_url": "http://127.0.0.1:11434/v1/chat/completions",
+      "model": "llama3.2",
+      "tier": "permanent",
+      "priority": 1,
+      "cooldown_seconds": 30,
+      "keyless": true,
+      "free": {
+        "notes": "local model, no quota"
+      },
+      "notes": "Local runtime. Enable it when Ollama is running.",
+      "enabled": false,
+      "kind": "local"
+    },
+    {
+      "id": "lmstudio",
+      "label": "LM Studio (local)",
+      "base_url": "http://127.0.0.1:1234/v1/chat/completions",
+      "model": "local-model",
+      "tier": "permanent",
+      "priority": 2,
+      "cooldown_seconds": 30,
+      "keyless": true,
+      "free": {
+        "notes": "local model, no quota"
+      },
+      "notes": "Local runtime. Enable it when LM Studio's server is running.",
+      "enabled": false,
+      "kind": "local"
+    },
+    {
+      "id": "llamacpp",
+      "label": "llama.cpp (local)",
+      "base_url": "http://127.0.0.1:8080/v1/chat/completions",
+      "model": "local-model",
+      "tier": "permanent",
+      "priority": 3,
+      "cooldown_seconds": 30,
+      "keyless": true,
+      "free": {
+        "notes": "local model, no quota"
+      },
+      "notes": "Local runtime. Enable it when llama-server is running.",
+      "enabled": false,
+      "kind": "local"
+    },
+    {
+      "id": "vllm",
+      "label": "vLLM (local)",
+      "base_url": "http://127.0.0.1:8000/v1/chat/completions",
+      "model": "local-model",
+      "tier": "permanent",
+      "priority": 4,
+      "cooldown_seconds": 30,
+      "keyless": true,
+      "free": {
+        "notes": "local model, no quota"
+      },
+      "notes": "Local runtime. Enable it when a vLLM OpenAI server is running.",
+      "enabled": false,
+      "kind": "local"
+    },
+    {
       "id": "gemini",
       "label": "Google AI Studio (Gemini)",
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -142,6 +206,27 @@
       "notes": "Needs a mainland-China account.",
       "verification": {
         "checked_at": "2026-12-25T10:21:41.827Z",
+        "status": 401,
+        "reachable": true
+      }
+    },
+    {
+      "id": "llm7",
+      "label": "LLM7",
+      "base_url": "https://api.llm7.io/v1/chat/completions",
+      "model": "Qwen3.8-Flash",
+      "api_key_env": "LLMFUSION_KEY_LLM7",
+      "tier": "permanent",
+      "priority": 65,
+      "cooldown_seconds": 30,
+      "free": {
+        "requests_per_day": null,
+        "notes": "free key from dash.llm7.io; 80 model ids listed"
+      },
+      "docs_url": "https://dash.llm7.io",
+      "notes": "Instant free signup, no card. Keyless access is refused: it answers 401 without a key.",
+      "verification": {
+        "checked_at": "2026-12-25T09:52:00.000Z",
         "status": 401,
         "reachable": true
       }
@@ -799,70 +884,6 @@
         "status": 200,
         "reachable": true
       }
-    },
-    {
-      "id": "ollama",
-      "label": "Ollama (local)",
-      "base_url": "http://127.0.0.1:11434/v1/chat/completions",
-      "model": "llama3.2",
-      "tier": "permanent",
-      "priority": 1,
-      "cooldown_seconds": 30,
-      "keyless": true,
-      "free": {
-        "notes": "local model, no quota"
-      },
-      "notes": "Local runtime. Enable it when Ollama is running.",
-      "enabled": false,
-      "kind": "local"
-    },
-    {
-      "id": "lmstudio",
-      "label": "LM Studio (local)",
-      "base_url": "http://127.0.0.1:1234/v1/chat/completions",
-      "model": "local-model",
-      "tier": "permanent",
-      "priority": 2,
-      "cooldown_seconds": 30,
-      "keyless": true,
-      "free": {
-        "notes": "local model, no quota"
-      },
-      "notes": "Local runtime. Enable it when LM Studio's server is running.",
-      "enabled": false,
-      "kind": "local"
-    },
-    {
-      "id": "llamacpp",
-      "label": "llama.cpp (local)",
-      "base_url": "http://127.0.0.1:8080/v1/chat/completions",
-      "model": "local-model",
-      "tier": "permanent",
-      "priority": 3,
-      "cooldown_seconds": 30,
-      "keyless": true,
-      "free": {
-        "notes": "local model, no quota"
-      },
-      "notes": "Local runtime. Enable it when llama-server is running.",
-      "enabled": false,
-      "kind": "local"
-    },
-    {
-      "id": "vllm",
-      "label": "vLLM (local)",
-      "base_url": "http://127.0.0.1:8000/v1/chat/completions",
-      "model": "local-model",
-      "tier": "permanent",
-      "priority": 4,
-      "cooldown_seconds": 30,
-      "keyless": true,
-      "free": {
-        "notes": "local model, no quota"
-      },
-      "notes": "Local runtime. Enable it when a vLLM OpenAI server is running.",
-      "enabled": false,
-      "kind": "local"
     }
   ]
 }
