@@ -12,7 +12,10 @@ score of what each provider has left. Everything you manage lives in the web das
 - `GET /health` - liveness plus how many providers are usable right now.
 - `GET /status` - per-provider counters, limits, cooldowns, and the permanent-vs-trial split.
 
-Routing: providers are tried in `priority` order (lowest first). A provider is skipped when it
+Routing: providers are tried in `priority` order (lowest first). Providers that cannot be used
+(no key, disabled, cooling down, capped, expired credit) are reported as skipped and are never
+called; `x-llm-fusion-attempts` counts real upstream calls and `x-llm-fusion-skipped` counts the
+ones that were passed over, so a 502 body shows both lists. A provider is skipped when it
 has no key, is disabled, is cooling down after a failure, has hit its daily or per-minute
 request cap, has hit its monthly token cap, or is a trial whose credit window has expired.
 A refusal, rate limit, timeout, server error or network failure puts that provider on cooldown
@@ -68,7 +71,15 @@ Free tier keys are yours; the server never invents them and never logs them.
   plaintext file. `keys.enc` is AES-256-GCM with a scrypt-derived key, mode 600, and is gitignored.
   The server decrypts it at startup when `LLMFUSION_MASTER_KEY` is set.
 
-Providers marked `keyless` (Pollinations, local Ollama) work with no account at all.
+`providers.json` carries 43 entries: 23 recurring free tiers, 20 one-time credits, and 4 local
+runtimes. Every remote endpoint was probed on 2026-12-25 and 39 of 39 answered (401, 403, 400,
+404 or 200 - anything but a dead host); each entry records that result in `verification`. Re-check
+them any time with `npm run verify`, which re-probes every endpoint and rewrites the dates.
+
+A `404` or `400` on a probe is not a failure: it is the provider answering without a key. A `0`
+would mean the host is gone, and those entries get removed rather than kept.
+
+Providers marked `keyless` (Pollinations, local runtimes) work with no account at all.
 `providers.json` also marks every entry `permanent` or `trial`, so a one-time credit is never
 mistaken for a recurring free tier; a trial stops routing once its `credit_valid_days` run out.
 

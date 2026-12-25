@@ -9,7 +9,7 @@ import { EventLog } from './core/events.js';
 import { createServer } from './api/server.js';
 import { createLogger } from './core/log.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);

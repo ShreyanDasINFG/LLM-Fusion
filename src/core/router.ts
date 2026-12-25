@@ -6,12 +6,18 @@ import type { QuotaTracker } from './quota.js';
 import { silentLogger } from './log.js';
 import type { RequestEvent } from './events.js';
 
+export interface Skip {
+  provider: string;
+  reason: string;
+}
+
 export interface RouteOutcomeOk {
   ok: true;
   provider: ProviderConfig;
   model: string;
   stream: boolean;
   attempts: Attempt[];
+  skipped: Skip[];
   ms: number;
   text?: string;
   contentType?: string;
@@ -21,6 +27,7 @@ export interface RouteOutcomeOk {
 export interface RouteOutcomeFail {
   ok: false;
   attempts: Attempt[];
+  skipped: Skip[];
 }
 
 export type RouteOutcome = RouteOutcomeOk | RouteOutcomeFail;
@@ -103,13 +110,14 @@ export class Router {
 
   async chat(body: ChatRequestBody): Promise<RouteOutcome> {
     const attempts: Attempt[] = [];
+    const skipped: Skip[] = [];
     const stream = body.stream === true;
 
     for (const provider of this.candidates(body.model)) {
       const key = this.keys.get(provider);
       const decision = this.quota.decision(provider, key !== undefined);
       if (!decision.ok) {
-        attempts.push({ provider: provider.id, ok: false, reason: decision.reason ?? 'unavailable', ms: 0 });
+        skipped.push({ provider: provider.id, reason: decision.reason ?? 'unavailable' });
         continue;
       }
 
@@ -167,6 +175,7 @@ export class Router {
           model,
           stream: true,
           attempts,
+          skipped,
           ms,
           body: response.body,
           contentType: response.headers.get('content-type') ?? 'text/event-stream',
@@ -181,13 +190,14 @@ export class Router {
         model,
         stream: false,
         attempts,
+        skipped,
         ms,
         text,
         contentType: response.headers.get('content-type') ?? 'application/json',
       };
     }
 
-    this.logger.info('all_providers_failed', { attempts });
-    return { ok: false, attempts };
+    this.logger.info('all_providers_failed', { attempts, skipped });
+    return { ok: false, attempts, skipped };
   }
 }
