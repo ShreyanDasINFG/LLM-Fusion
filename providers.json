@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-26T18:27:08.313Z",
+  "updated_at": "2026-12-26T18:28:45.775Z",
   "providers": [
     {
       "id": "ollama",
@@ -237,7 +237,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 429,
         "answered": true
       }
@@ -1231,7 +1231,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       },
@@ -1275,7 +1275,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1318,7 +1318,7 @@
       "limits_per": "model",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1367,9 +1367,8 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
-        "status": 200,
-        "answered": true
+        "at": "2026-12-26T18:28:45.775Z",
+        "status": 0
       }
     },
     {
@@ -1401,8 +1400,8 @@
       },
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
-        "status": 429,
+        "at": "2026-12-26T18:28:45.775Z",
+        "status": 200,
         "answered": true
       }
     },
@@ -1443,7 +1442,7 @@
       },
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1469,7 +1468,7 @@
       "notes": "No account, no key: a bare POST answers. Two real completions on 2026-12-26. Keeps long answers alive with a space every 15 s, so a slow reply is not a hang. May answer repeated requests from a short-lived cache; vary the seed or temperature for a fresh sample.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1494,7 +1493,7 @@
       "notes": "One hosted 35B model, no key, no signup. The operator says it keeps a technical record of each request and calls it a public service, so send nothing private.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       },
@@ -1518,7 +1517,7 @@
       "notes": "No account, no key. A relay: responses carry upstream_model and route_host fields showing the prompt passing to another host, so treat it as public. Commercial resale is expressly permitted, which is why it is worth keeping as a route.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1546,7 +1545,7 @@
       "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 429,
         "answered": true
       },
@@ -1572,7 +1571,7 @@
       "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1598,7 +1597,7 @@
       "notes": "No account, no key: a bare POST answers. One model, qwen3-14b. A small donated fleet, so a cold machine shows up as a pause: streaming opens with a `: waiting for the machine` comment line before the first token, which the router skips like any SSE comment. Timeout set long because a queued reply is slow, not broken.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1622,7 +1621,7 @@
       "notes": "No account, no key: authentication is switched off on the gateway, and its own page says to type any dummy word if a client insists on a key. A zero-key relay of relays: it fans a request across fifteen free clusters and returns the fastest answer, naming cj2api, kilo, llm7, g4f.space, g4f.dev, cloudflare, apifreeai, ovh, airforce, pollinations and ai-horde as the sources. Prompts therefore pass through more than one stranger, and the answer comes from a small model whatever id was asked for. Fast and reliable so far, but send nothing private.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
@@ -1646,7 +1645,31 @@
       "notes": "No account, no card, no key. A small owned fleet run by Awai Network LLC; /v1/models publishes measured decode rate and slot counts per model, and a full service answers 429 instead of queueing silently. qwen4-35b-a3b has a 16K context. Free-lane traffic can be served on community-run nodes, so a third-party host operator can read prompts: treat it as public.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T18:27:08.313Z",
+        "at": "2026-12-26T18:28:45.775Z",
+        "status": 200,
+        "answered": true
+      }
+    },
+    {
+      "tier": "permanent",
+      "keyless": true,
+      "kind": "cloud",
+      "id": "jarvisclaw",
+      "label": "JarvisClaw",
+      "base_url": "https://api.jarvisclaw.ai/v1/chat/completions",
+      "model": "auto/free",
+      "models": [
+        "auto/free"
+      ],
+      "priority": 19,
+      "timeout_ms": 60000,
+      "free": {
+        "notes": "No published number: the operator says free calls are rate limited per IP in gateway calls per minute, and that the free pool is shared. Measured 2026-12-26 23:58 IST: nine real completions with no credential (three single calls and six back to back, all 200), plus a stream. auto/free picks its own model per call - glm-4-flash, nvidia/nemotron-3-nano-omni-30b-a3b-reasoning and nvidia/nemotron-3-super-120b all came back from the same id, so the model that answered is named in the response."
+      },
+      "notes": "No account, no key, no wallet: a bare POST with model auto/free is not billed. Any other model id answers 402 with a USDC price quote that has to be signed with a Base or Solana wallet, which Fusion never does - so only auto/free is listed. /v1/models needs a token, so the pool cannot be enumerated from here; the response names whichever open-weight model served the call. A pay-per-call marketplace with a free lane, so treat prompts as public.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T18:28:45.775Z",
         "status": 200,
         "answered": true
       }
