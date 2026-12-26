@@ -1,6 +1,6 @@
 # LLM-Fusion
 
-One OpenAI-compatible endpoint in front of 64 AI providers: free tiers, one-time credits kept separate, anonymous routes that need no account at all, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
+One OpenAI-compatible endpoint in front of 65 AI providers: free tiers, one-time credits kept separate, anonymous routes that need no account at all, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
 
 ![The dashboard: providers ready, requests and tokens today, cache hits, and the keyless notice](docs/dashboard.png)
 
@@ -26,12 +26,12 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 ## What it needs
 
 - **Node 20.10+.** The server checks at startup and prints what it found if the version is too old.
-- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Kilo, AI Horde, BlockRun, Pollinations), 48 verified free models between them, and through any local runtime it finds on this machine.
+- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations), 65 verified free models between them, and through any local runtime it finds on this machine.
 - **A free key to make it useful all day.** Every key below is free and needs no card.
 
 ## The honest no-key limit
 
-Fresh out of the box, three routes work with no account and no key at all. Kilo Gateway answers free models at 200 requests/hour per IP and is the first thing tried. AI Horde is next: volunteer-run workers, so a request can wait in a queue, and it needs `max_tokens` of at least 16. Pollinations is last at roughly one reply every 45 seconds per network. OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, one or two anonymous calls per model id succeed and then it returns 429 for days.
+Fresh out of the box, five routes work with no account and no key at all. Free.ai answers 14 model ids and is the first thing tried, then Kilo Gateway's free models at 200 requests/hour per IP. AI Horde is next: volunteer-run workers, so a request can wait in a queue, and it needs `max_tokens` of at least 16. Pollinations is last at roughly one reply every 45 seconds per network. OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, one or two anonymous calls per model id succeed and then it returns 429 for days.
 
 Two things soften the wait. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to work with the thing before you ever make an account. One free key from the table below still beats it by a wide margin.
 

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-26T03:42:10Z",
+  "updated_at": "2026-12-26T03:46:20Z",
   "providers": [
     {
       "id": "ollama",
@@ -1250,7 +1250,10 @@
         "prime-intellect/intellect-4:free",
         "liquid/lfm-3-1.7b:free",
         "particle-ai/particle-1:free",
-        "scaledown/toolcall:free"
+        "scaledown/toolcall:free",
+        "reflection/beam-contributor",
+        "openrouter/free",
+        "stealth/glyph-cluster"
       ]
     },
     {
@@ -1349,6 +1352,41 @@
       "notes": "No account, no key, no wallet for the free ids. A 429 means someone else is using the free pool; retry later.",
       "verification": {
         "checked_at": "2026-12-26T03:42:10Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "freeai",
+      "label": "Free.ai",
+      "base_url": "https://api.free.ai/v1/chat/completions",
+      "model": "mistral",
+      "models": [
+        "mistral",
+        "auto",
+        "auto-chat",
+        "qwen3-8b",
+        "qwen-coder",
+        "auto-fast",
+        "auto-coding",
+        "qwen7b",
+        "qwen3-coder",
+        "deepseek-r1",
+        "qwen25-vl",
+        "auto-reasoning",
+        "qwen-vl",
+        "deepseek-r1-7b"
+      ],
+      "tier": "permanent",
+      "priority": 4,
+      "cooldown_seconds": 60,
+      "keyless": true,
+      "free": {
+        "notes": "Keyless, no account. Measured 2026-12-26: all 14 listed model ids answered a real completion with no Authorization header, 0.8-2.8s each. Quota is per IP and unpublished; the hourly probe at stillworks reports a 469 ms median and one successful call in three over 14 days, so treat it as best effort."
+      },
+      "notes": "No key, no account. auto/auto-fast/auto-chat/auto-coding/auto-reasoning are routers in front of the named qwen and deepseek models.",
+      "verification": {
+        "checked_at": "2026-12-26T03:46:20Z",
         "status": 200,
         "reachable": true
       }
