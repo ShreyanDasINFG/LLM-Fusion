@@ -124,6 +124,7 @@ npm test          # builds, then 43 tests on Node's built-in runner
 npm run loadtest  # 50 requests through a running server: success rate, fallbacks, where failures came from
 npm run bench     # the same five pools simulated, so a router change can be compared before and after
 npm run verify    # re-probes every provider endpoint and rewrites providers.json dates
+npm run verify:keyless  # re-probes just the no-key routes with a real completion, and records what each one answered
 npm run seal      # seal keys.plain.json into keys.enc
 npm run bump -- 0.5.0   # keeps package.json, package-lock.json and src/index.ts in step
 ```

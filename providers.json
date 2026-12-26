@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-26T03:46:20Z",
+  "updated_at": "2026-12-26T04:52:52.582Z",
   "providers": [
     {
       "id": "ollama",
@@ -234,7 +234,13 @@
       "keyless": true,
       "models": [
         "gpt-oss:20b"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 429,
+        "answered": true
+      }
     },
     {
       "id": "kilo",
@@ -1222,7 +1228,13 @@
       },
       "models": [
         "openai-fast"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "id": "kilo-anon",
@@ -1259,7 +1271,13 @@
         "reflection/beam-contributor",
         "openrouter/free",
         "stealth/glyph-cluster"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "id": "ovhcloud",
@@ -1333,7 +1351,13 @@
         "koboldcpp/Qwen4-35B-A3B-Uncensored",
         "Qwen/Qwen3.5-4B",
         "Qwen/Qwen4-35B-A3B"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "id": "blockrun",
@@ -1361,6 +1385,12 @@
         "checked_at": "2026-12-26T03:42:10Z",
         "status": 200,
         "reachable": true
+      },
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 429,
+        "answered": true
       }
     },
     {
@@ -1397,6 +1427,12 @@
         "checked_at": "2026-12-26T03:46:20Z",
         "status": 200,
         "reachable": true
+      },
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 429,
+        "answered": true
       }
     },
     {
@@ -1417,7 +1453,13 @@
         "requests_per_day": 20000,
         "notes": "Measured 2026-12-26: GET /limits reports 60 requests/min (rolling), 20,000 requests/day, 10,000,000 tokens/day, 65,536 max input, 8,192 max output, per IP. Model id is always `auto`; anything else is ignored. If max_tokens is omitted the reply is capped at 2,048 tokens. Community-run single server: no company name or privacy page, so treat prompts as public."
       },
-      "notes": "No account, no key: a bare POST answers. Two real completions on 2026-12-26. Keeps long answers alive with a space every 15 s, so a slow reply is not a hang. May answer repeated requests from a short-lived cache; vary the seed or temperature for a fresh sample."
+      "notes": "No account, no key: a bare POST answers. Two real completions on 2026-12-26. Keeps long answers alive with a space every 15 s, so a slow reply is not a hang. May answer repeated requests from a short-lived cache; vary the seed or temperature for a fresh sample.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "tier": "permanent",
@@ -1436,7 +1478,13 @@
         "requests_per_day": 10000,
         "notes": "10,000 requests or 10,000,000 tokens a day per IP, whichever comes first, reset 00:00 UTC; 1 request/s and 2 in parallel; 32,000 context. Measured 2026-12-26: two real completions, `usage` reported as 0/0 so token counting has to be client-side. Every reply body carries a `related_apis` advertising block: read choices[0].message.content, never the whole body."
       },
-      "notes": "One hosted 35B model, no key, no signup. The operator says it keeps a technical record of each request and calls it a public service, so send nothing private."
+      "notes": "One hosted 35B model, no key, no signup. The operator says it keeps a technical record of each request and calls it a public service, so send nothing private.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "tier": "permanent",
@@ -1453,7 +1501,13 @@
       "free": {
         "notes": "No request count: the budget is per-IP tokens per hour, 20,000,000 input and 200,000 output at the 1x burn rate, reported as a percentage in the X-RateLimit-* headers. Over the budget returns 429 rate_limit_exceeded. Measured 2026-12-26: two real completions on model `auto`."
       },
-      "notes": "No account, no key. A relay: responses carry upstream_model and route_host fields showing the prompt passing to another host, so treat it as public. Commercial resale is expressly permitted, which is why it is worth keeping as a route."
+      "notes": "No account, no key. A relay: responses carry upstream_model and route_host fields showing the prompt passing to another host, so treat it as public. Commercial resale is expressly permitted, which is why it is worth keeping as a route.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "tier": "permanent",
@@ -1475,7 +1529,13 @@
         "requests_per_day": 100,
         "notes": "Anonymous per IP: 20 requests per 10 s, 60/min and 100 per UTC day; an sk-gl- key raises it to 120/min. 304 ids listed, about 30 marked free. Measured 2026-12-26: four free ids each returned a real completion (auto:free, deepseek-v4:free, nemotron-3.5-lightning:free, kimi-k4:free); the rest were not tried."
       },
-      "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day."
+      "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "tier": "permanent",
@@ -1494,7 +1554,13 @@
         "requests_per_day": 100,
         "notes": "Anonymous per IP: 10 requests/min, 30/hour, 100/day plus a $2.00/day spend cap shared by chat, embeddings and transcriptions. Measured 2026-12-26: qwen/qwen3.5-0.8b answered a real completion; qwen/qwen3.8-27b returned 401 (needs a key), the OCR and parse ids returned 400/404 because they take image or document input, not chat messages. A request with no User-Agent is refused with 429 before it spends the bucket."
       },
-      "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size."
+      "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T04:52:52.582Z",
+        "status": 200,
+        "answered": true
+      }
     }
   ]
 }

@@ -27,6 +27,10 @@ export interface ProviderConfig {
   enabled?: boolean;
   docs_url?: string;
   notes?: string;
+  /** Date (YYYY-MM-DD) this entry was last probed by `npm run verify`. */
+  verified_at?: string;
+  /** What that probe saw, so a stale entry can be spotted without re-probing. */
+  last_check?: { at: string; status: number; answered?: boolean; empty?: boolean };
 }
 
 export interface Catalogue {
