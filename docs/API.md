@@ -49,6 +49,13 @@ When every provider is skipped and the reason is only cooling down, the request 
 | `x-llm-fusion-skipped` | count of providers passed over |
 | `x-llm-fusion-cache` | `hit` or `miss` (identical requests within `LLMFUSION_CACHE_TTL_SECONDS`) |
 | `x-llm-fusion-model` | the model id the provider was asked for |
+| `x-llm-fusion-trail` | the attempt path, in order, such as `freeai:429,flm:ok` - which pools were tried and what each one said |
+
+## What counts as a failure
+
+A provider that refuses, times out, cannot be reached, returns a 5xx, or answers 200 with an empty message is a failure, and the next pool is tried. An empty 200 is the one that used to slip through: a reasoning model that spends its whole budget thinking returns a well-formed response with no text in it, which looks like success to a client. Responses that carry `tool_calls` are not empty, so tool use is unaffected.
+
+Streaming is the exception: once a stream has started, the answer is being sent as it arrives, so a stream that breaks partway cannot be retried on another pool. The caller sees the truncated stream.
 
 ## Failure body
 
