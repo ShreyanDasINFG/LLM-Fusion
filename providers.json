@@ -1382,9 +1382,10 @@
       "cooldown_seconds": 60,
       "keyless": true,
       "free": {
-        "notes": "Keyless, no account. Measured 2026-12-26: all 14 listed model ids answered a real completion with no Authorization header, 0.8-2.8s each. Quota is per IP and unpublished; the hourly probe at stillworks reports a 469 ms median and one successful call in three over 14 days, so treat it as best effort."
+        "tokens_per_day": 6000,
+        "notes": "Keyless, no account. The anonymous budget is about 6,000 tokens a DAY for the whole IP, not per request: the API reports it as daily_remaining and it fell from 5,374 to 2,644 across this session's probing. Their pricing page puts one chat reply at 500-2,000 tokens, so anonymous use is roughly 3-10 replies a day. Signing up raises it to 30,000 tokens/day, which we do not do. Measured 2026-12-26: all 14 chat ids answered; POST /v1/image/generate/ with flux-schnell produced a 1024x1024 PNG; /v1/tts/ returned a real WAV; /v1/translate/ and /v1/ocr/ answered; /v1/embeddings/, /v1/stt/ and /v1/image/describe/ return 429 requires_signup."
       },
-      "notes": "No key, no account. auto/auto-fast/auto-chat/auto-coding/auto-reasoning are routers in front of the named qwen and deepseek models.",
+      "notes": "No key, no account, small daily token pool. Chat works through this router; the same host also does image generation, TTS, OCR and translate on their own non-OpenAI paths (see free.notes). The 576-model directory on free.ai is their tool catalogue, not this API: /v1/models lists exactly the 14 chat ids.",
       "verification": {
         "checked_at": "2026-12-26T03:46:20Z",
         "status": 200,

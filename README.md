@@ -31,7 +31,7 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 
 ## The honest no-key limit
 
-Fresh out of the box, five routes work with no account and no key at all. Free.ai answers 14 model ids and is the first thing tried, then Kilo Gateway's free models at 200 requests/hour per IP. AI Horde is next: volunteer-run workers, so a request can wait in a queue, and it needs `max_tokens` of at least 16. Pollinations is last at roughly one reply every 45 seconds per network. OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, one or two anonymous calls per model id succeed and then it returns 429 for days.
+Fresh out of the box, five routes work with no account and no key at all. Free.ai answers 14 model ids and is the first thing tried, but its anonymous pool is only about 6,000 tokens a day for the whole IP, so it is a taste rather than a workhorse. Kilo Gateway's free models, at 200 requests/hour per IP, carry the load. AI Horde is next: volunteer-run workers, so a request can wait in a queue, and it needs `max_tokens` of at least 16. Pollinations is last at roughly one reply every 45 seconds per network. OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, one or two anonymous calls per model id succeed and then it returns 429 for days.
 
 Two things soften the wait. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to work with the thing before you ever make an account. One free key from the table below still beats it by a wide margin.
 
