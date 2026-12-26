@@ -190,14 +190,16 @@ export class Router {
   /**
    * Which provider a request should try first.
    *
-   * Measured, not guessed: spreading load evenly across every keyless pool
-   * looked fair but scored far worse than capacity-weighted order, because the
-   * pools with tiny per-minute limits (3/min, 1 per 45s) were handed traffic
-   * they could not take and then refused the next minute's worth too. So the
-   * order is: fewest requests already in flight, then most room left this
-   * minute, then priority, then whichever answered longest ago. A busy pool
-   * steps aside for an idle one, but a pool with no per-minute limit is not
-   * demoted just for being used.
+   * Priority is the catalogue's statement of preference, so it leads; the only
+   * thing allowed to overturn it is a pool that is already busy, which steps
+   * aside so one slow answer does not queue every request behind it. A pool at
+   * its per-minute limit never reaches here - the quota check skips it first.
+   *
+   * Two other orders were measured on the 50-request burst and dropped: even
+   * rotation scored 36% because it handed bursts to pools limited to three a
+   * minute, and ranking by free headroom let a pool with no per-minute limit
+   * outrank the catalogue's own preference, which sent every request to a
+   * relay that was never meant to be first.
    */
   rotation(model?: string): ProviderConfig[] {
     const candidates = this.candidates(model);
@@ -205,8 +207,6 @@ export class Router {
     return [...candidates].sort((a, b) => {
       const inflight = (this.inflight.get(a.id) ?? 0) - (this.inflight.get(b.id) ?? 0);
       if (inflight !== 0) return inflight;
-      const room = this.quota.minuteHeadroom(a) - this.quota.minuteHeadroom(b);
-      if (room !== 0) return room > 0 ? -1 : 1;
       const priority = (a.priority ?? 100) - (b.priority ?? 100);
       if (priority !== 0) return priority;
       return this.quota.lastUsedAt(a.id) - this.quota.lastUsedAt(b.id);

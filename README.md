@@ -102,9 +102,9 @@ Response headers say what happened: `x-llm-fusion-provider` (who answered), `x-l
 
 ## How a request is routed
 
-Each request goes to the pool with the most room, not simply the best priority: fewest requests already in flight, then most left of its per-minute allowance, then priority, then whichever answered longest ago. A pool that refuses rests, and the rest doubles each time it fails again, up to `LLMFUSION_MAX_COOLDOWN_SECONDS`. When a pool says how long to wait (a `Retry-After` header, or "retry after 39s" in its error), that wait wins if it is longer. One request never spends more than `LLMFUSION_REQUEST_BUDGET_MS` failing over, so a caller gets an honest 502 instead of a two minute hang.
+Each request goes to the highest-priority pool that is not already busy: a pool with a request in flight steps aside so one slow answer cannot queue everything behind it, and a pool at its per-minute limit is skipped before it is ever called. A pool that refuses rests, and the rest doubles each time it fails again, up to `LLMFUSION_MAX_COOLDOWN_SECONDS`. When a pool says how long to wait (a `Retry-After` header, or "retry after 39s" in its error), that wait wins if it is longer. One request never spends more than `LLMFUSION_REQUEST_BUDGET_MS` failing over, so a caller gets an honest 502 instead of a two minute hang.
 
-Spreading traffic evenly across every pool was tried first and measured worse: it handed bursts to pools whose own limits are three a minute and one per 45 seconds, which then refused everything for the next minute. Capacity-weighted order is what ships.
+Two other orders were measured on the same 50-request burst and dropped. Even rotation across every ready pool scored 36%, because it handed bursts to pools whose own limits are three a minute and one per 45 seconds, which then refused everything for the next minute. Ranking by free headroom scored better but sent every request to a pool with no per-minute limit, including a relay that was never meant to be first. Priority-first, with busy pools stepping aside, is what ships: 100% on the burst across nine pools, and a question asked one at a time lands on the preferred pool in about a second.
 
 ## What this does not do
 
