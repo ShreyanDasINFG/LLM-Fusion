@@ -26,7 +26,7 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 ## What it needs
 
 - **Node 20.10+.** The server checks at startup and prints what it found if the version is too old.
-- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations, Omni Hub, TensorNet), 85 verified free model ids between them, and through any local runtime it finds on this machine.
+- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations, Omni Hub, TensorNet), 84 verified free model ids between them, and through any local runtime it finds on this machine.
 - **A free key to make it useful all day.** Every key below is free and needs no card.
 
 ## The honest no-key limit

@@ -1250,7 +1250,7 @@
         "requests_per_minute": 3,
         "notes": "Keyless. Provider documents 200 requests/hour per IP; enforced here as 3/minute. Measured 2026-12-26: 9 rapid anonymous calls, all 200."
       },
-      "notes": "No account, no key. Free model ids only; some routes log prompts. Model ids ending :free also work.",
+      "notes": "No account, no key. Free model ids only; some routes log prompts. Model ids ending :free also work. `scaledown/toolcall:free` is not listed: it answers 400 to any request that carries no tools, so a plain chat call through it fails every time.",
       "verification": {
         "checked_at": "2026-12-26T03:26:19Z",
         "status": 200,
@@ -1268,7 +1268,6 @@
         "prime-intellect/intellect-4:free",
         "liquid/lfm-3-1.7b:free",
         "particle-ai/particle-1:free",
-        "scaledown/toolcall:free",
         "reflection/beam-contributor",
         "openrouter/free",
         "stealth/glyph-cluster"
