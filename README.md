@@ -124,6 +124,7 @@ Everything has a default; `cp .env.example .env` only if you want to change some
 npm test          # builds, then 43 tests on Node's built-in runner
 npm run loadtest  # 50 requests through a running server: success rate, fallbacks, where failures came from
 npm run bench     # the same five pools simulated, so a router change can be compared before and after
+npm run bench:limits  # the per-model bucket and the stream failover, old build against new
 npm run verify    # re-probes every provider endpoint and rewrites providers.json dates
 npm run verify:keyless  # re-probes just the no-key routes with a real completion, and records what each one answered
 npm run seal      # seal keys.plain.json into keys.enc

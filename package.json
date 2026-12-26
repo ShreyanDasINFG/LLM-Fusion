@@ -1,6 +1,6 @@
 {
   "name": "llm-fusion",
-  "version": "0.4.17",
+  "version": "0.4.18",
   "private": true,
   "type": "module",
   "description": "Multi-provider LLM router behind one OpenAI-compatible endpoint, with a dashboard served by the same process.",
@@ -19,7 +19,8 @@
     "serve": "npm run build && npm start",
     "loadtest": "node scripts/loadtest.mjs",
     "bench": "node scripts/failover-bench.mjs",
-    "verify:keyless": "node scripts/verify-providers.mjs --keyless --write"
+    "verify:keyless": "node scripts/verify-providers.mjs --keyless --write",
+    "bench:limits": "node scripts/limits-bench.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3",
