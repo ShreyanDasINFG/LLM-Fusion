@@ -153,6 +153,23 @@ test('health and status describe the providers and their tier', async () => {
   }
 });
 
+test('lists every model a provider declares, not just its default', async () => {
+  const providers = [
+    provider('multi', { model: 'first-model', models: ['first-model', 'second-model', 'third-model'] }),
+    provider('single'),
+  ];
+  const { server, base } = await start(providers, async () => okBody('x'));
+  try {
+    const res = await fetch(`${base}/v1/models`);
+    const body = (await res.json()) as { data: Array<{ id: string; owned_by: string }> };
+    const ids = body.data.map((m) => m.id);
+    assert.deepEqual(ids, ['auto', 'multi/first-model', 'multi/second-model', 'multi/third-model', 'single/single-model']);
+    assert.equal(body.data.filter((m) => m.id.startsWith('multi/')).length, 3);
+  } finally {
+    server.close();
+  }
+});
+
 test('unknown routes return 404 json', async () => {
   const { server, base } = await start([provider('a')], async () => okBody('x'));
   try {

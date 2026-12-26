@@ -40,11 +40,11 @@ rm keys.plain.json
 
 `providers.json` holds 60 entries:
 
-- **30 recurring free tiers** (`tier: "permanent"`): 22 remote providers that need a free key, 4 anonymous gateways that need no account at all (Kilo, AI Horde, OVHcloud, Pollinations), and the 4 local runtimes.
+- **31 recurring free tiers** (`tier: "permanent"`): 22 remote providers that need a free key, 5 anonymous gateways that need no account at all (Kilo, AI Horde, BlockRun, OVHcloud, Pollinations), and the 4 local runtimes.
 - **33 one-time credits** (`tier: "trial"`), each with `credits_usd` and `credit_valid_days`. A trial's window starts on its first successful use, and it stops routing when the window runs out. A trial is never counted as a free tier.
 - **4 local runtimes** (`kind: "local"`, `keyless: true`): Ollama, LM Studio, llama.cpp and vLLM. These are part of the 27, not extra.
 
-Fields that matter: `id`, `label`, `base_url`, `model`, `tier`, `priority` (lowest is tried first), `enabled`, `keyless`, `cooldown_seconds`, and a `free` block with `requests_per_day`, `requests_per_minute`, `tokens_per_month`, `credits_usd`, `credit_valid_days`. `null` means no published cap.
+Fields that matter: `id`, `label`, `base_url`, `model` (the default), `models` (every model id the entry can serve; `/v1/models` lists each one and any of them can be pinned as `provider/model`), `tier`, `priority` (lowest is tried first), `enabled`, `keyless`, `cooldown_seconds`, and a `free` block with `requests_per_day`, `requests_per_minute`, `tokens_per_month`, `credits_usd`, `credit_valid_days`. `null` means no published cap.
 
 Every remote endpoint was probed on 2026-12-25: 56 of 56 answered (401, 403, 400, 404 or 200, anything but a dead host), and each entry records the result in `verification`. A 404 or 400 on a probe is not a failure; it is the provider answering without a key. A dead host gets removed rather than kept. Re-check everything with:
 

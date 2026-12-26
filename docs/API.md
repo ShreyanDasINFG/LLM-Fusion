@@ -8,7 +8,7 @@ Everything is served by one process. Default port `20128`, default bind `0.0.0.0
 | --- | --- | --- |
 | `GET /` | see below | the dashboard (static files from `public/`) |
 | `POST /v1/chat/completions` | `LLMFUSION_API_TOKEN` when set | an OpenAI-shaped chat completion, or a stream of `data:` chunks when `stream: true` |
-| `GET /v1/models` | `LLMFUSION_API_TOKEN` when set | `auto`, plus one id per catalogue entry as `provider/model` |
+| `GET /v1/models` | `LLMFUSION_API_TOKEN` when set | `auto`, plus every model id each entry declares as `provider/model` (a provider with a `models` array contributes one id per model) |
 | `GET /health` | none | `{status, version, providers_total, providers_ready, uptime_seconds}` |
 | `GET /status` | `LLMFUSION_API_TOKEN` when set | per-provider counters, limits, cooldowns, permanent-vs-trial split |
 | `/api/*` | `LLMFUSION_API_TOKEN` when set, from a non-loopback address | the dashboard's own JSON: `overview`, `providers`, `providers/:id`, `keys`, `keys/:id`, `analytics`, `events`, `settings` |

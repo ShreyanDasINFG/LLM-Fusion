@@ -15,6 +15,8 @@ export interface ProviderConfig {
   kind?: 'cloud' | 'local';
   base_url: string;
   model: string;
+  /** Every model id this entry can serve. The first is the default; /v1/models lists each one. */
+  models?: string[];
   api_key_env?: string;
   keyless?: boolean;
   tier: Tier;

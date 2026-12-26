@@ -175,12 +175,20 @@ export function createServer(deps: ServerDeps): Server {
         sendJson(res, 401, { error: { message: 'unauthorized' } });
         return;
       }
+      const listed: Array<{ id: string; object: string; owned_by: string }> = [];
+      const seen = new Set<string>();
+      for (const provider of deps.providers) {
+        const ids = provider.models && provider.models.length ? provider.models : [provider.model];
+        for (const modelId of ids) {
+          const id = `${provider.id}/${modelId}`;
+          if (seen.has(id)) continue;
+          seen.add(id);
+          listed.push({ id, object: 'model', owned_by: provider.id });
+        }
+      }
       sendJson(res, 200, {
         object: 'list',
-        data: [
-          { id: 'auto', object: 'model', owned_by: 'llm-fusion' },
-          ...deps.providers.map((p) => ({ id: `${p.id}/${p.model}`, object: 'model', owned_by: p.id })),
-        ],
+        data: [{ id: 'auto', object: 'model', owned_by: 'llm-fusion' }, ...listed],
       });
       return;
     }
