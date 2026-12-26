@@ -40,19 +40,22 @@ rm keys.plain.json
 
 ## Catalogue
 
-`providers.json` holds 60 entries:
+`providers.json` holds 70 entries:
 
-- **32 recurring free tiers** (`tier: "permanent"`): 22 remote providers that need a free key, 6 anonymous gateways that need no account at all (Free.ai, Kilo, AI Horde, BlockRun, OVHcloud, Pollinations), and the 4 local runtimes.
+- **37 recurring free tiers** (`tier: "permanent"`): 54 remote providers that need a free key between them, 11 anonymous gateways that need no account at all (flm, APIsFreeLLM, Vireonix, Free.ai, Kilo, BlockRun, GrexLabs, VLM Run, AI Horde, Pollinations, LLM7), and the 4 local runtimes.
 - **33 one-time credits** (`tier: "trial"`), each with `credits_usd` and `credit_valid_days`. A trial's window starts on its first successful use, and it stops routing when the window runs out. A trial is never counted as a free tier.
-- **4 local runtimes** (`kind: "local"`, `keyless: true`): Ollama, LM Studio, llama.cpp and vLLM. These are part of the 27, not extra.
+- **4 local runtimes** (`kind: "local"`, `keyless: true`): Ollama, LM Studio, llama.cpp and vLLM. These are part of the 37, not extra.
 
-Fields that matter: `id`, `label`, `base_url`, `model` (the default), `models` (every model id the entry can serve; `/v1/models` lists each one and any of them can be pinned as `provider/model`), `tier`, `priority` (lowest is tried first), `enabled`, `keyless`, `cooldown_seconds`, and a `free` block with `requests_per_day`, `requests_per_minute`, `tokens_per_month`, `credits_usd`, `credit_valid_days`. `null` means no published cap.
+Fields that matter: `id`, `label`, `base_url`, `model` (the default), `models` (every model id the entry can serve; `/v1/models` lists each one and any of them can be pinned as `provider/model`), `tier`, `priority` (lowest is tried first), `enabled`, `keyless`, `cooldown_seconds`, `timeout_ms`, `max_concurrent` (how many requests the provider will take at once, when its docs say), and a `free` block with `requests_per_day`, `requests_per_minute`, `tokens_per_month`, `credits_usd`, `credit_valid_days`. `null` means no published cap.
 
-Every remote endpoint was probed on 2026-12-25: 56 of 56 answered (401, 403, 400, 404 or 200, anything but a dead host), and each entry records the result in `verification`. A 404 or 400 on a probe is not a failure; it is the provider answering without a key. A dead host gets removed rather than kept. Re-check everything with:
+Every remote endpoint was probed on 2026-12-26, and each entry records the result in `last_check` with the date in `verified_at`. A 404 or 400 on a probe is not a failure; it is the provider answering without a key. A dead host gets removed rather than kept. Re-check with:
 
 ```bash
-npm run verify
+npm run verify            # every remote endpoint, one-token ping
+npm run verify:keyless    # only the no-key routes, with a real completion
 ```
+
+`verify:keyless` is the one that keeps the no-key table honest: it counts an empty reply as a failure and records what each route actually answered. Its first run found 8 of 11 routes answering, with Free.ai, BlockRun and LLM7 at 429 - spent, busy, and one-a-minute, exactly as their notes say.
 
 Edit the file by hand or from the dashboard, but keep `id` values stable: quota state is keyed on them.
 

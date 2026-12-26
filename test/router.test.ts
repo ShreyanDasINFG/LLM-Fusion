@@ -328,3 +328,33 @@ test('a tool call with no text is not an empty completion', async () => {
   assert.equal(outcome.ok, true);
   if (outcome.ok) assert.equal(outcome.provider.id, 'tools');
 });
+
+test('a provider that allows one request at a time is not given two', async () => {
+  const providers = [provider('single', { priority: 1, max_concurrent: 1 })];
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let calls = 0;
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async () => {
+      calls += 1;
+      await held;
+      return okResponse('ok');
+    },
+  });
+
+  const first = router.chat({ messages: [{ role: 'user', content: 'one' }] });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const second = await router.chat({ messages: [{ role: 'user', content: 'two' }] });
+  release?.();
+  const done = await first;
+
+  assert.equal(done.ok, true);
+  assert.equal(calls, 1, 'the second request must not be sent while the first is still open');
+  assert.equal(second.ok, false);
+  assert.deepEqual(second.skipped, [{ provider: 'single', reason: 'busy' }]);
+});

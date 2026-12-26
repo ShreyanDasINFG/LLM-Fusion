@@ -259,6 +259,11 @@ export class Router {
         break;
       }
 
+      if (provider.max_concurrent !== undefined && (this.inflight.get(provider.id) ?? 0) >= provider.max_concurrent) {
+        skipped.push({ provider: provider.id, reason: 'busy' });
+        continue;
+      }
+
       const key = this.keys.get(provider);
       const decision = this.quota.decision(provider, key !== undefined);
       if (!decision.ok) {

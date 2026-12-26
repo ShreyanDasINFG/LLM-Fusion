@@ -24,6 +24,8 @@ export interface ProviderConfig {
   priority?: number;
   cooldown_seconds?: number;
   timeout_ms?: number;
+  /** How many requests this provider will take at once, when its docs say. */
+  max_concurrent?: number;
   enabled?: boolean;
   docs_url?: string;
   notes?: string;

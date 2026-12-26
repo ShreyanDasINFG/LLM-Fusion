@@ -1234,7 +1234,8 @@
         "at": "2026-12-26T04:52:52.582Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "max_concurrent": 1
     },
     {
       "id": "kilo-anon",
@@ -1484,7 +1485,8 @@
         "at": "2026-12-26T04:52:52.582Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "max_concurrent": 2
     },
     {
       "tier": "permanent",
@@ -1535,7 +1537,8 @@
         "at": "2026-12-26T04:52:52.582Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "max_concurrent": 5
     },
     {
       "tier": "permanent",
