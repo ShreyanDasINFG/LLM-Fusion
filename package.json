@@ -1,6 +1,6 @@
 {
   "name": "llm-fusion",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "private": true,
   "type": "module",
   "description": "Multi-provider LLM router behind one OpenAI-compatible endpoint, with a dashboard served by the same process.",

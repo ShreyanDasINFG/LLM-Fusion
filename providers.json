@@ -214,22 +214,27 @@
       "id": "llm7",
       "label": "LLM7",
       "base_url": "https://api.llm7.io/v1/chat/completions",
-      "model": "Qwen3.8-Flash",
+      "model": "gpt-oss:20b",
       "api_key_env": "LLMFUSION_KEY_LLM7",
       "tier": "permanent",
       "priority": 65,
       "cooldown_seconds": 30,
       "free": {
+        "requests_per_minute": 1,
         "requests_per_day": null,
-        "notes": "free key from dash.llm7.io; 80 model ids listed"
+        "notes": "Keyless works now, with a tiny anonymous allowance: measured 2026-12-26, gpt-oss:20b answered 200, the next call returned 429 'free token allowance has been reached, retry in 55 seconds'. So roughly one small completion a minute per IP. The 80 ids it lists (claude, gpt, gemini) are the paid catalogue behind a key."
       },
       "docs_url": "https://dash.llm7.io",
-      "notes": "Instant free signup, no card. Keyless access is refused: it answers 401 without a key.",
+      "notes": "No account, no key for gpt-oss:20b. Allowance is about one small request a minute, so it is a last-resort route, not a workhorse.",
       "verification": {
         "checked_at": "2026-12-25T10:27:27.901Z",
         "status": 401,
         "reachable": true
-      }
+      },
+      "keyless": true,
+      "models": [
+        "gpt-oss:20b"
+      ]
     },
     {
       "id": "kilo",
@@ -1340,14 +1345,16 @@
         "poolside/laguna-xs-2.1",
         "nvidia/nemotron-3.5-bolt",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        "nvidia/minimax-m3.1-flash"
+        "nvidia/minimax-m3.1-flash",
+        "nvidia/nemotron-3-super-120b",
+        "nvidia/nemotron-3-ultra-550b"
       ],
       "tier": "permanent",
       "priority": 7,
       "cooldown_seconds": 300,
       "keyless": true,
       "free": {
-        "notes": "Keyless, free model ids only. Free capacity is shared and often exhausted: measured 2026-12-26, 5 of 9 free ids answered 200 and the rest returned 429 'Free model capacity exhausted'. Paid models and wallets are never used."
+        "notes": "Keyless, free model ids only. Free capacity is shared and often exhausted. Measured 2026-12-26: 7 of the free ids answered 200 (nemotron-3.5-lightning, laguna-xs-2.1, nemotron-3.5-bolt, nemotron-3-nano-omni-30b-a3b-reasoning, minimax-m3.1-flash, nemotron-3-super-120b, nemotron-3-ultra-550b); stepfun/step-5-preview and thinkingmachines/inkling-2-small returned 429 'Free model capacity exhausted'. Paid models and wallets are never used."
       },
       "notes": "No account, no key, no wallet for the free ids. A 429 means someone else is using the free pool; retry later.",
       "verification": {
