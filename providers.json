@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-26T04:52:52.582Z",
+  "updated_at": "2026-12-26T18:27:08.313Z",
   "providers": [
     {
       "id": "ollama",
@@ -237,7 +237,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 429,
         "answered": true
       }
@@ -1231,7 +1231,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       },
@@ -1275,7 +1275,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       }
@@ -1284,33 +1284,44 @@
       "id": "ovhcloud",
       "label": "OVHcloud AI Endpoints",
       "base_url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-      "model": "Meta-Llama-3_3-70B-Instruct",
+      "model": "Qwen3.8-27B",
       "tier": "permanent",
       "priority": 6,
       "cooldown_seconds": 3600,
       "keyless": true,
       "free": {
         "requests_per_minute": 2,
-        "notes": "Anonymous: 2 requests/min per IP AND per model, so each of the 8 free model ids is its own bucket (limits_per is 'model', so the router counts them separately rather than treating the entry as one pool). Measured 2026-12-26: still 429 on Meta-Llama-3_3-70B-Instruct, so the pool stays exhausted; the entry stays disabled."
+        "notes": "Anonymous: 2 requests/min per IP AND per model, so each free model id is its own bucket (limits_per is 'model', so the router counts them separately rather than treating the entry as one pool). Measured 2026-12-26 23:54 IST: the lane is open again - seven of seven model ids tried answered 200 with no key (Qwen3.8-27B, gpt-oss-20b, Qwen2.5-VL-72B-Instruct, Mistral-Small-3.2-24B-Instruct-2506, nemotron3-nano-30b, gemma-4-26b-a4b, qwen3-vl-30b-a3b, nemotron3-omni-30b); gpt-oss-120b and Meta-Llama-3_3-70B-Instruct returned 429 on their own buckets at the same minute, which is the per-model split at work. It was 429 for days earlier the same day, so expect the lane to close again."
       },
-      "notes": "Keyless but switched off: one or two anonymous calls per model id succeed and then it returns 429 for days. Left in the catalogue, disabled, because the models are good when the pool is open.",
-      "enabled": false,
+      "notes": "Keyless and switched back on 2026-12-26 after a week of 429s: the anonymous lane answered every model tried that evening. Per-model buckets are the reason it is worth keeping: one exhausted model id does not close the others. EU-hosted, and OVHcloud says data is not stored.",
+      "enabled": true,
       "verification": {
         "checked_at": "2026-12-26T03:26:19Z",
         "status": 200,
         "reachable": true
       },
       "models": [
-        "Meta-Llama-3_3-70B-Instruct",
-        "nemotron3-nano-30b",
-        "gemma-4-26b-a4b",
+        "Qwen3.8-27B",
+        "gpt-oss-20b",
         "Qwen2.5-VL-72B-Instruct",
         "Mistral-Small-3.2-24B-Instruct-2506",
-        "Qwen3.8-27B",
+        "Qwen3.6-27B",
+        "Qwen3.5-9B",
+        "Qwen3.5-397B-A17B",
+        "DeepSeek-V4.1-Flash-1017",
+        "nemotron3-nano-30b",
+        "gemma-4-26b-a4b",
         "qwen3-vl-30b-a3b",
-        "nemotron3-omni-30b"
+        "nemotron3-omni-30b",
+        "Meta-Llama-3_3-70B-Instruct"
       ],
-      "limits_per": "model"
+      "limits_per": "model",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 200,
+        "answered": true
+      }
     },
     {
       "id": "aihorde",
@@ -1356,7 +1367,7 @@
       ],
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       }
@@ -1390,7 +1401,7 @@
       },
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 429,
         "answered": true
       }
@@ -1432,8 +1443,8 @@
       },
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
-        "status": 429,
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 200,
         "answered": true
       }
     },
@@ -1458,7 +1469,7 @@
       "notes": "No account, no key: a bare POST answers. Two real completions on 2026-12-26. Keeps long answers alive with a space every 15 s, so a slow reply is not a hang. May answer repeated requests from a short-lived cache; vary the seed or temperature for a fresh sample.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       }
@@ -1483,7 +1494,7 @@
       "notes": "One hosted 35B model, no key, no signup. The operator says it keeps a technical record of each request and calls it a public service, so send nothing private.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       },
@@ -1507,7 +1518,7 @@
       "notes": "No account, no key. A relay: responses carry upstream_model and route_host fields showing the prompt passing to another host, so treat it as public. Commercial resale is expressly permitted, which is why it is worth keeping as a route.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       }
@@ -1535,8 +1546,8 @@
       "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
-        "status": 200,
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 429,
         "answered": true
       },
       "max_concurrent": 5
@@ -1561,7 +1572,81 @@
       "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size.",
       "verified_at": "2026-12-26",
       "last_check": {
-        "at": "2026-12-26T04:52:52.582Z",
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 200,
+        "answered": true
+      }
+    },
+    {
+      "tier": "permanent",
+      "keyless": true,
+      "kind": "cloud",
+      "id": "tensornet",
+      "label": "TensorNet",
+      "base_url": "https://api.tensornet.app/v1/chat/completions",
+      "model": "qwen/qwen3-14b",
+      "models": [
+        "qwen/qwen3-14b"
+      ],
+      "priority": 16,
+      "timeout_ms": 120000,
+      "max_concurrent": 2,
+      "free": {
+        "requests_per_minute": 6,
+        "notes": "Anonymous per IP: 6 requests/minute and 2 at once, per the operator. Measured 2026-12-26 23:52 IST: four real completions with no Authorization header, 0.4 s when the machine is warm and 13.9 s when it is not; a burst of five hit the two-at-once cap and waited rather than failing."
+      },
+      "notes": "No account, no key: a bare POST answers. One model, qwen3-14b. A small donated fleet, so a cold machine shows up as a pause: streaming opens with a `: waiting for the machine` comment line before the first token, which the router skips like any SSE comment. Timeout set long because a queued reply is slow, not broken.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 200,
+        "answered": true
+      }
+    },
+    {
+      "tier": "permanent",
+      "keyless": true,
+      "kind": "cloud",
+      "id": "omni-hub",
+      "label": "Omni Hub",
+      "base_url": "https://omni-hub-api.vercel.app/v1/chat/completions",
+      "model": "llama3.1-8B",
+      "models": [
+        "llama3.1-8B"
+      ],
+      "priority": 17,
+      "timeout_ms": 60000,
+      "free": {
+        "notes": "No published rate limit. Measured 2026-12-26 23:53 IST: eight back-to-back requests all answered 200 in 0.1-0.4 s. It advertises 2,186 model ids, but every id tried (llama3.1-8B, @cf/meta/llama-3.1-8b-instruct, gpt-4o-mini, google/gemini-4-hydrogen) was executed by llama3.1-8B through a worker it calls CJ2API, so only that id is listed here rather than the whole catalogue."
+      },
+      "notes": "No account, no key: authentication is switched off on the gateway, and its own page says to type any dummy word if a client insists on a key. A zero-key relay of relays: it fans a request across fifteen free clusters and returns the fastest answer, naming cj2api, kilo, llm7, g4f.space, g4f.dev, cloudflare, apifreeai, ovh, airforce, pollinations and ai-horde as the sources. Prompts therefore pass through more than one stranger, and the answer comes from a small model whatever id was asked for. Fast and reliable so far, but send nothing private.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T18:27:08.313Z",
+        "status": 200,
+        "answered": true
+      }
+    },
+    {
+      "tier": "permanent",
+      "keyless": true,
+      "kind": "cloud",
+      "id": "murakumo",
+      "label": "murakumo",
+      "base_url": "https://api.murakumo.cloud/v1/chat/completions",
+      "model": "qwen4-35b-a3b",
+      "models": [
+        "qwen4-35b-a3b"
+      ],
+      "priority": 18,
+      "timeout_ms": 120000,
+      "free": {
+        "notes": "No published request cap: the operator says the free capacity is donated and an unauthenticated request is the supported way to use it. Measured 2026-12-26 23:54 IST: three real completions on qwen4-35b-a3b, 5-6 s each, plus a stream that opens with a `: splash-keepalive` comment line. Its `murakumo/free` id (mishima) answered 502 destination_unavailable all evening, so only qwen4-35b-a3b is listed; /v1/models is the place to look for others as they come back."
+      },
+      "notes": "No account, no card, no key. A small owned fleet run by Awai Network LLC; /v1/models publishes measured decode rate and slot counts per model, and a full service answers 429 instead of queueing silently. qwen4-35b-a3b has a 16K context. Free-lane traffic can be served on community-run nodes, so a third-party host operator can read prompts: treat it as public.",
+      "verified_at": "2026-12-26",
+      "last_check": {
+        "at": "2026-12-26T18:27:08.313Z",
         "status": 200,
         "answered": true
       }

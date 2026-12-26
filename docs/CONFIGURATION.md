@@ -42,7 +42,7 @@ rm keys.plain.json
 
 `providers.json` holds 70 entries:
 
-- **37 recurring free tiers** (`tier: "permanent"`): 54 remote providers that need a free key between them, 11 anonymous gateways that need no account at all (flm, APIsFreeLLM, Vireonix, Free.ai, Kilo, BlockRun, GrexLabs, VLM Run, AI Horde, Pollinations, LLM7), and the 4 local runtimes.
+- **40 recurring free tiers** (`tier: "permanent"`): 54 remote providers that need a free key between them, 15 anonymous gateways that need no account at all (flm, APIsFreeLLM, Vireonix, Free.ai, Kilo, BlockRun, GrexLabs, VLM Run, AI Horde, Pollinations, LLM7, OVHcloud, TensorNet, Omni Hub, murakumo), and the 4 local runtimes.
 - **33 one-time credits** (`tier: "trial"`), each with `credits_usd` and `credit_valid_days`. A trial's window starts on its first successful use, and it stops routing when the window runs out. A trial is never counted as a free tier.
 - **4 local runtimes** (`kind: "local"`, `keyless: true`): Ollama, LM Studio, llama.cpp and vLLM. These are part of the 37, not extra.
 

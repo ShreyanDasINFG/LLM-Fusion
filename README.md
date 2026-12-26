@@ -1,6 +1,6 @@
 # LLM-Fusion
 
-One OpenAI-compatible endpoint in front of 65 AI providers: free tiers, one-time credits kept separate, anonymous routes that need no account at all, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
+One OpenAI-compatible endpoint in front of 69 AI providers: free tiers, one-time credits kept separate, anonymous routes that need no account at all, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
 
 ![The dashboard: providers ready, requests and tokens today, cache hits, and the keyless notice](docs/dashboard.png)
 
@@ -26,12 +26,12 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 ## What it needs
 
 - **Node 20.10+.** The server checks at startup and prints what it found if the version is too old.
-- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations), 65 verified free models between them, and through any local runtime it finds on this machine.
+- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations, Omni Hub, TensorNet), 84 verified free model ids between them, and through any local runtime it finds on this machine.
 - **A free key to make it useful all day.** Every key below is free and needs no card.
 
 ## The honest no-key limit
 
-Eleven routes answer with no account, no key and no card. Ordered by how much they can actually take, measured 2026-12-26:
+Fifteen routes answer with no account, no key and no card. Ordered by how much they can actually take, measured 2026-12-26:
 
 | Route | Anonymous allowance | Notes |
 | --- | --- | --- |
@@ -43,17 +43,20 @@ Eleven routes answer with no account, no key and no card. Ordered by how much th
 | BlockRun | 10/min, 100/hour | 7 free ids out of 126 |
 | GrexLabs | 100/day per IP | 4 free ids verified out of about 30 |
 | VLM Run | 100/day per IP | one small chat model; the rest of its 34 ids need a key |
+| TensorNet | 6/min, 2 at once | one 14B model on a donated fleet; slow until the machine is warm |
+| murakumo | no published cap | one 35B model, 16K context, community nodes can read prompts |
+| Omni Hub | none published, 8 in a row answered | relays fifteen free clusters; answers as a small llama whatever id you send |
 | AI Horde | volunteer queue | needs `max_tokens` of at least 16 |
 | Pollinations | one reply per 45 s, 100/day | best effort, cached by URL |
 | LLM7 | about one small reply a minute | the shared bucket empties fast |
 
-OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, anonymous calls still return 429 for days at a time. Its limit is worth knowing because it shows how per-model limits work: 2 requests/min per IP *and per model*, so its eight free ids add up to 16/min rather than 2.
+OVHcloud AI Endpoints was switched off earlier on 2026-12-26 after days of 429s and switched back on that night: at 23:54 IST every model tried answered with no key, while `gpt-oss-120b` and `Llama-3.3-70B` returned 429 on their own buckets in the same minute. Its limit is the clearest example of per-model buckets: 2 requests/min per IP *and per model*, so each free id gets its own 2/min rather than 2/min in total. Expect the lane to close again.
 
 Two things soften the wait. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to work with the thing before you ever make an account. One free key from the table below still beats it by a wide margin.
 
-Measured on 2026-12-26, because a catalogue size says nothing about throughput. One question at a time, the way a phone user actually asks: 6 of 6 answered, 0.8 s to 24.5 s each, the slow ones waiting out a pool's cooldown. A burst of 50 at once with the pools fresh: 50 of 50 answered, spread over seven pools, p95 2.2 s. Once the allowances are gone the same burst is refused within the request budget instead of hanging. The free routes together are worth a few requests a minute, not fifty a second; the router's job is to spend what exists in the right order and fail honestly when it is gone.
+Measured on 2026-12-26 at 23:56 IST with the four new routes in the pool, because a catalogue size says nothing about throughput. One question at a time, the way a phone user actually asks: 10 of 10 answered, 0.8 s to 4.7 s each, every one of them from flm. A burst of 30 at once: 30 of 30 answered, spread over ten pools, p50 0.8 s and p95 8.4 s, with Omni Hub taking five, murakumo three and TensorNet two. Once the allowances are gone the same burst is refused within the request budget instead of hanging. The free routes together are worth a few requests a minute, not fifty a second; the router's job is to spend what exists in the right order and fail honestly when it is gone.
 
-What you give up on those routes: anonymity is not privacy. Kilo's own docs say its free routes may go to providers that log prompts, and AI Horde asks you to treat every request as public because volunteers run the workers. Vireonix and GrexLabs are relays that name their upstream in the response, flm is one community server, APIsFreeLLM says it keeps a technical record of every call, and Pollinations is best effort with no promises. Do not send anything private through a route that needs no account.
+What you give up on those routes: anonymity is not privacy. Kilo's own docs say its free routes may go to providers that log prompts, and AI Horde asks you to treat every request as public because volunteers run the workers. Vireonix and GrexLabs are relays that name their upstream in the response, Omni Hub relays fifteen free clusters at once, murakumo can serve its free lane on community-run nodes, flm is one community server, APIsFreeLLM says it keeps a technical record of every call, and Pollinations is best effort with no promises. Do not send anything private through a route that needs no account.
 
 ## Free keys, what each one gets
 
