@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-12-25",
+  "updated_at": "2026-12-26T03:26:19Z",
   "providers": [
     {
       "id": "ollama",
@@ -1212,6 +1212,66 @@
       "notes": "Keyless: works with no account at all.",
       "verification": {
         "checked_at": "2026-12-25T10:27:27.901Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "kilo-anon",
+      "label": "Kilo Gateway (anonymous)",
+      "base_url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+      "model": "upstage/solar-mini-4-5-free",
+      "tier": "permanent",
+      "priority": 5,
+      "cooldown_seconds": 60,
+      "keyless": true,
+      "free": {
+        "requests_per_minute": 3,
+        "notes": "Keyless. Provider documents 200 requests/hour per IP; enforced here as 3/minute. Measured 2026-12-26: 9 rapid anonymous calls, all 200."
+      },
+      "notes": "No account, no key. Free model ids only; some routes log prompts. Model ids ending :free also work.",
+      "verification": {
+        "checked_at": "2026-12-26T03:26:19Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "ovhcloud",
+      "label": "OVHcloud AI Endpoints",
+      "base_url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+      "model": "Meta-Llama-3_3-70B-Instruct",
+      "tier": "permanent",
+      "priority": 6,
+      "cooldown_seconds": 3600,
+      "keyless": true,
+      "free": {
+        "requests_per_minute": 2,
+        "notes": "Keyless, but measured far tighter than the documented 2/min: 2 anonymous calls on one model id succeeded, the third returned 429 with retry-after 506125s and x-ratelimit-limit-year 1, and it was still 429 after 65s. A different model id answered 200 at the same moment, so the bucket is per model per IP. Ships disabled for that reason."
+      },
+      "notes": "No account, no key. One or two calls per model id, then blocked for days. Enable it if you want a one-shot test, not as a route.",
+      "enabled": false,
+      "verification": {
+        "checked_at": "2026-12-26T03:26:19Z",
+        "status": 200,
+        "reachable": true
+      }
+    },
+    {
+      "id": "aihorde",
+      "label": "AI Horde",
+      "base_url": "https://oai.aihorde.net/v1/chat/completions",
+      "model": "koboldcpp/Llama-3.2-3B-Instruct",
+      "tier": "permanent",
+      "priority": 880,
+      "cooldown_seconds": 120,
+      "keyless": true,
+      "free": {
+        "notes": "No fixed rate. Anonymous requests get the lowest queue priority, so a call can wait or expire. Measured 2026-12-26: two anonymous calls answered in about 7s each. Needs an explicit model id and max_tokens of at least 16."
+      },
+      "notes": "Volunteer-run workers, so model ids come and go; check /v1/models. Treat prompts as public.",
+      "verification": {
+        "checked_at": "2026-12-26T03:26:19Z",
         "status": 200,
         "reachable": true
       }
