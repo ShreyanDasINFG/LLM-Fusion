@@ -73,6 +73,29 @@ export function retryAfterSeconds(response: Response, detail: string): number | 
   return null;
 }
 
+/**
+ * A 200 with nothing in it is not an answer. Free pools occasionally return an
+ * empty completion (a reasoning model that spent its whole budget thinking, or
+ * a flaky upstream), and passing that on to the caller looks like the router
+ * silently failed. A response that carries tool calls is not empty.
+ */
+export function isEmptyCompletion(text: string): boolean {
+  let parsed: { choices?: { message?: { content?: unknown; tool_calls?: unknown; function_call?: unknown } }[] };
+  try {
+    parsed = JSON.parse(text) as typeof parsed;
+  } catch {
+    return false;
+  }
+  const message = parsed.choices?.[0]?.message;
+  if (!message) return false;
+  if (Array.isArray(message.tool_calls) && message.tool_calls.length > 0) return false;
+  if (message.function_call) return false;
+  const content = message.content;
+  if (typeof content === 'string') return content.trim().length === 0;
+  if (Array.isArray(content)) return content.length === 0;
+  return content === null || content === undefined;
+}
+
 function extractTokens(text: string): number | undefined {
   try {
     const parsed = JSON.parse(text) as { usage?: { total_tokens?: number } };
@@ -287,11 +310,11 @@ export class Router {
       }
 
       const ms = Date.now() - started;
-      attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
-      this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
-      this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
 
       if (stream) {
+        attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
+        this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
+        this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
         this.quota.recordSuccess(provider);
         return {
           ok: true,
@@ -307,6 +330,17 @@ export class Router {
       }
 
       const text = await response.text();
+      if (isEmptyCompletion(text)) {
+        const reason = 'empty completion';
+        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, 15));
+        attempts.push({ provider: provider.id, ok: false, reason, ms, status: response.status });
+        this.logger.info('provider_failed', { provider: provider.id, reason, ms });
+        this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms, reason });
+        continue;
+      }
+      attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
+      this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
+      this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
       this.quota.recordSuccess(provider, { total: extractTokens(text) });
       return {
         ok: true,

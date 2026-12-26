@@ -286,3 +286,45 @@ test('stops failing over once the request budget is spent', async () => {
   assert.equal(calls.length, 1, 'the second provider is not started after the budget is gone');
   assert.equal(outcome.attempts.at(-1)?.reason, 'request budget spent');
 });
+
+test('an empty 200 is treated as a failure and the next provider answers', async () => {
+  const providers = [provider('empty', { priority: 1 }), provider('real', { priority: 2 })];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) =>
+      String(input).includes('empty.test')
+        ? new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '   ' } }] }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        : okResponse('a real answer'),
+  });
+
+  const outcome = await router.chat({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.provider.id, 'real');
+  assert.equal(outcome.attempts[0]?.reason, 'empty completion');
+});
+
+test('a tool call with no text is not an empty completion', async () => {
+  const providers = [provider('tools', { priority: 1 })];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get', arguments: '{}' } }] } }],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+  });
+
+  const outcome = await router.chat({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(outcome.ok, true);
+  if (outcome.ok) assert.equal(outcome.provider.id, 'tools');
+});
