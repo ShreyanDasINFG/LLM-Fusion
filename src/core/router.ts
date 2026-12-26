@@ -152,7 +152,7 @@ export class Router {
     const untilNextMinute = 60_000 - (Date.now() % 60_000);
     for (const provider of this.candidates(body.model)) {
       const key = this.keys.get(provider);
-      const decision = this.quota.decision(provider, key !== undefined);
+      const decision = this.quota.decision(provider, key !== undefined, this.modelFor(provider, body.model));
       if (decision.ok) return 0;
       if (decision.reason === 'cooldown' && decision.detail) {
         const seconds = Number(decision.detail.replace(/[^0-9]/g, ''));
@@ -265,13 +265,13 @@ export class Router {
       }
 
       const key = this.keys.get(provider);
-      const decision = this.quota.decision(provider, key !== undefined);
+      const model = this.modelFor(provider, body.model);
+      const decision = this.quota.decision(provider, key !== undefined, model);
       if (!decision.ok) {
         skipped.push({ provider: provider.id, reason: decision.reason ?? 'unavailable' });
         continue;
       }
 
-      const model = this.modelFor(provider, body.model);
       const started = Date.now();
       const timeout = provider.timeout_ms ?? this.defaultTimeoutMs;
       const headers: Record<string, string> = { 'content-type': 'application/json', 'user-agent': USER_AGENT };
@@ -288,7 +288,7 @@ export class Router {
         });
       } catch (error) {
         const reason = `network: ${(error as Error).name || (error as Error).message}`;
-        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, null));
+        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, null), model);
         attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: 0, ms: Date.now() - started, reason });
@@ -307,7 +307,7 @@ export class Router {
         const reason = `http ${response.status}${detail ? `: ${detail.replace(/\s+/g, ' ')}` : ''}`;
         const retryable = response.status === 402 || response.status === 429 || response.status >= 500;
         const cooldown = retryable ? this.cooldownFor(provider, retryAfterSeconds(response, detail)) : 10;
-        this.quota.recordFailure(provider, reason, cooldown);
+        this.quota.recordFailure(provider, reason, cooldown, model);
         attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started, status: response.status });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms: Date.now() - started, reason });
@@ -320,7 +320,7 @@ export class Router {
         attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
         this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
-        this.quota.recordSuccess(provider);
+        this.quota.recordSuccess(provider, undefined, model);
         return {
           ok: true,
           provider,
@@ -337,7 +337,7 @@ export class Router {
       const text = await response.text();
       if (isEmptyCompletion(text)) {
         const reason = 'empty completion';
-        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, 15));
+        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, 15), model);
         attempts.push({ provider: provider.id, ok: false, reason, ms, status: response.status });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms, reason });
@@ -346,7 +346,7 @@ export class Router {
       attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
       this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
       this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
-      this.quota.recordSuccess(provider, { total: extractTokens(text) });
+      this.quota.recordSuccess(provider, { total: extractTokens(text) }, model);
       return {
         ok: true,
         provider,

@@ -26,6 +26,8 @@ export interface ProviderConfig {
   timeout_ms?: number;
   /** How many requests this provider will take at once, when its docs say. */
   max_concurrent?: number;
+  /** Whether the published limits apply to the provider as a whole or to each model separately. */
+  limits_per?: 'provider' | 'model';
   enabled?: boolean;
   docs_url?: string;
   notes?: string;

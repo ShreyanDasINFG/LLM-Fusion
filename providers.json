@@ -1290,8 +1290,8 @@
       "cooldown_seconds": 3600,
       "keyless": true,
       "free": {
-        "requests_per_minute": 16,
-        "notes": "Anonymous: 2 requests/min per IP AND per model, so with 8 free model ids the aggregate is 16/min per IP. Measured 2026-12-26: still 429 on Meta-Llama-3_3-70B-Instruct, so the pool stays exhausted; the entry stays disabled."
+        "requests_per_minute": 2,
+        "notes": "Anonymous: 2 requests/min per IP AND per model, so each of the 8 free model ids is its own bucket (limits_per is 'model', so the router counts them separately rather than treating the entry as one pool). Measured 2026-12-26: still 429 on Meta-Llama-3_3-70B-Instruct, so the pool stays exhausted; the entry stays disabled."
       },
       "notes": "Keyless but switched off: one or two anonymous calls per model id succeed and then it returns 429 for days. Left in the catalogue, disabled, because the models are good when the pool is open.",
       "enabled": false,
@@ -1309,7 +1309,8 @@
         "Qwen3.8-27B",
         "qwen3-vl-30b-a3b",
         "nemotron3-omni-30b"
-      ]
+      ],
+      "limits_per": "model"
     },
     {
       "id": "aihorde",

@@ -84,3 +84,45 @@ test('status separates permanent tiers from trial credits', () => {
   assert.deepEqual(snapshot.permanent.map((s) => s.id), ['a']);
   assert.deepEqual(snapshot.trial.map((s) => s.id), ['b']);
 });
+
+test('a per-model limit gives each model its own bucket', () => {
+  const provider: ProviderConfig = {
+    id: 'permodel',
+    base_url: 'http://permodel.test/v1',
+    model: 'a',
+    models: ['a', 'b'],
+    keyless: true,
+    tier: 'permanent',
+    limits_per: 'model',
+    free: { requests_per_minute: 1 },
+  };
+  const quota = new QuotaTracker([provider]);
+
+  assert.equal(quota.decision(provider, false, 'a').ok, true);
+  quota.recordSuccess(provider, { total: 5 }, 'a');
+  assert.equal(quota.decision(provider, false, 'a').reason, 'minute-cap');
+  assert.equal(quota.decision(provider, false, 'b').ok, true, 'the second model has its own allowance');
+
+  quota.recordSuccess(provider, { total: 7 }, 'b');
+  assert.equal(quota.decision(provider, false, 'b').reason, 'minute-cap');
+
+  const status = quota.statusFor(provider, false);
+  assert.equal(status.requests_today, 2, 'the entry as a whole still reports both models');
+  assert.equal(status.tokens_this_month, 12);
+});
+
+test('a provider-level limit is not split by model', () => {
+  const provider: ProviderConfig = {
+    id: 'perprovider',
+    base_url: 'http://perprovider.test/v1',
+    model: 'a',
+    models: ['a', 'b'],
+    keyless: true,
+    tier: 'permanent',
+    free: { requests_per_minute: 1 },
+  };
+  const quota = new QuotaTracker([provider]);
+
+  quota.recordSuccess(provider, { total: 5 }, 'a');
+  assert.equal(quota.decision(provider, false, 'b').reason, 'minute-cap', 'one pool, one allowance');
+});
