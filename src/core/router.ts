@@ -6,6 +6,13 @@ import type { QuotaTracker } from './quota.js';
 import { silentLogger } from './log.js';
 import type { RequestEvent } from './events.js';
 
+/**
+ * Some free gateways refuse a request that arrives with no User-Agent at all
+ * (VLM Run returns 429 before it even spends the caller's bucket), so every
+ * upstream call names itself.
+ */
+export const USER_AGENT = 'llm-fusion (+https://github.com/ShreyanDasINFG/LLM-Fusion)';
+
 export interface Skip {
   provider: string;
   reason: string;
@@ -239,7 +246,7 @@ export class Router {
       const model = this.modelFor(provider, body.model);
       const started = Date.now();
       const timeout = provider.timeout_ms ?? this.defaultTimeoutMs;
-      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      const headers: Record<string, string> = { 'content-type': 'application/json', 'user-agent': USER_AGENT };
       if (key) headers.authorization = `Bearer ${key}`;
 
       let response: Response;

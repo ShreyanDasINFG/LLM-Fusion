@@ -31,13 +31,29 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 
 ## The honest no-key limit
 
-Fresh out of the box, five routes work with no account and no key at all. Free.ai answers 14 model ids and is the first thing tried, but its anonymous pool is only about 6,000 tokens a day for the whole IP, so it is a taste rather than a workhorse. Kilo Gateway's free models, at 200 requests/hour per IP, carry the load. AI Horde is next: volunteer-run workers, so a request can wait in a queue, and it needs `max_tokens` of at least 16. Pollinations is last at roughly one reply every 45 seconds per network. OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, one or two anonymous calls per model id succeed and then it returns 429 for days.
+Eleven routes answer with no account, no key and no card. Ordered by how much they can actually take, measured 2026-12-26:
+
+| Route | Anonymous allowance | Notes |
+| --- | --- | --- |
+| flm | 60 requests/min, 20,000/day, 10M tokens/day | one `auto` model, community-run, treat prompts as public |
+| APIsFreeLLM | 10,000 requests/day or 10M tokens/day | one hosted 35B model, 1 request/s |
+| Vireonix | 20M input tokens/hour per IP | `auto` only, a relay |
+| Free.ai | about 6,000 tokens/day | 14 chat ids, and the tokens go fast |
+| Kilo Gateway | 200 requests/hour | the free `:free` model ids |
+| BlockRun | 10/min, 100/hour | 7 free ids out of 126 |
+| GrexLabs | 100/day per IP | 4 free ids verified out of about 30 |
+| VLM Run | 100/day per IP | one small chat model; the rest of its 34 ids need a key |
+| AI Horde | volunteer queue | needs `max_tokens` of at least 16 |
+| Pollinations | one reply per 45 s, 100/day | best effort, cached by URL |
+| LLM7 | about one small reply a minute | the shared bucket empties fast |
+
+OVHcloud AI Endpoints is in the catalogue but switched off: measured 2026-12-26, anonymous calls still return 429 for days at a time. Its limit is worth knowing because it shows how per-model limits work: 2 requests/min per IP *and per model*, so its eight free ids add up to 16/min rather than 2.
 
 Two things soften the wait. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to work with the thing before you ever make an account. One free key from the table below still beats it by a wide margin.
 
 Measured on 2026-12-26, because a catalogue size says nothing about throughput. One question at a time, the way a phone user actually asks: 6 of 6 answered, 0.8 s to 24.5 s each, the slow ones waiting out a pool's cooldown. A burst of 50 at once: every pool that had any allowance answered, and the rest were refused within the request budget. The free routes together are worth a few requests a minute, not fifty a second; the router's job is to spend what exists in the right order and fail honestly when it is gone.
 
-What you give up on those routes: anonymity is not privacy. Kilo's own docs say its free routes may go to providers that log prompts, and AI Horde asks you to treat every request as public because volunteers run the workers. Pollinations is best effort with no promises. Do not send anything private through a route that needs no account.
+What you give up on those routes: anonymity is not privacy. Kilo's own docs say its free routes may go to providers that log prompts, and AI Horde asks you to treat every request as public because volunteers run the workers. Vireonix and GrexLabs are relays that name their upstream in the response, flm is one community server, APIsFreeLLM says it keeps a technical record of every call, and Pollinations is best effort with no promises. Do not send anything private through a route that needs no account.
 
 ## Free keys, what each one gets
 
