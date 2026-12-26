@@ -68,4 +68,6 @@ export interface Attempt {
   ok: boolean;
   reason?: string;
   ms: number;
+  /** Upstream HTTP status when the provider answered at all. */
+  status?: number;
 }

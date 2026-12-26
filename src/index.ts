@@ -11,7 +11,7 @@ import { ResponseCache } from './core/cache.js';
 import { createServer } from './api/server.js';
 import { createLogger } from './core/log.js';
 
-export const VERSION = '0.4.6';
+export const VERSION = '0.4.7';
 
 // A clear message beats a stack trace when the runtime is too old for fetch/AbortSignal.timeout.
 const [major = 0, minor = 0] = process.versions.node.split('.').map((part) => Number(part));
@@ -40,6 +40,8 @@ const router = new Router({
   logger,
   defaultTimeoutMs: settings.get().timeout_ms ?? config.defaultTimeoutMs,
   defaultCooldownSeconds: settings.get().cooldown_seconds ?? config.defaultCooldownSeconds,
+  maxCooldownSeconds: config.maxCooldownSeconds,
+  requestBudgetMs: config.requestBudgetMs,
   onEvent: (event) => events.push(event),
   waitForCooldownMs: config.waitForCooldownMs,
 });

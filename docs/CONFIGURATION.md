@@ -11,7 +11,9 @@ Every setting has a default, so nothing here is required to run. To change one, 
 | `LLMFUSION_API_TOKEN` | unset | when set, `/v1/*`, `/status` and `/api/*` from a non-loopback address need `Authorization: Bearer <token>` |
 | `LLMFUSION_STATE_PATH` | `state/quota.json` | where quota counters and dashboard settings persist |
 | `LLMFUSION_TIMEOUT_MS` | `45000` | per-attempt upstream timeout |
-| `LLMFUSION_COOLDOWN_SECONDS` | `60` | how long a provider rests after a failure |
+| `LLMFUSION_COOLDOWN_SECONDS` | `60` | how long a provider rests after a failure; doubles with each failure in a row |
+| `LLMFUSION_MAX_COOLDOWN_SECONDS` | `900` | ceiling for that backoff, so a dead pool cannot be rested forever |
+| `LLMFUSION_REQUEST_BUDGET_MS` | `30000` | how long one request may spend failing over before it gives up and answers 502 |
 | `LLMFUSION_CACHE_TTL_SECONDS` | `300` | how long an identical request is answered from cache |
 | `LLMFUSION_WAIT_FOR_FREE_SECONDS` | `60` | how long a request may wait for a cooling provider instead of failing |
 | `LLMFUSION_LOG_LEVEL` | `info` | `debug` adds per-request detail |

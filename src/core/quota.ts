@@ -190,6 +190,30 @@ export class QuotaTracker {
     this.save();
   }
 
+  /**
+   * Requests this provider can still take in the current minute.
+   * Number.POSITIVE_INFINITY when the catalogue sets no per-minute limit.
+   */
+  minuteHeadroom(provider: ProviderConfig): number {
+    const perMinute = provider.free?.requests_per_minute ?? null;
+    if (perMinute === null) return Number.POSITIVE_INFINITY;
+    const used = this.state[provider.id]?.minute_requests ?? 0;
+    return Math.max(0, perMinute - used);
+  }
+
+  /** When this provider last answered, as epoch ms; 0 when it has never been used. */
+  lastUsedAt(id: string): number {
+    const used = this.state[id]?.last_used_at;
+    if (!used) return 0;
+    const parsed = Date.parse(used);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  /** How many times in a row this provider has failed since its last success. */
+  consecutiveFailures(id: string): number {
+    return this.state[id]?.consecutive_failures ?? 0;
+  }
+
   statusFor(provider: ProviderConfig, hasKey: boolean): ProviderStatus {
     const state = this.entry(provider.id);
     const decision = this.decision(provider, hasKey);

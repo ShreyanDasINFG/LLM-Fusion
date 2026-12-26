@@ -145,3 +145,144 @@ test('network errors fall through to the next provider', async () => {
   assert.equal(outcome.ok, true);
   if (outcome.ok) assert.equal(outcome.provider.id, 'b');
 });
+
+test('a pool that is out of room this minute steps aside for one that has room', async () => {
+  const providers = [
+    provider('a', { priority: 1, free: { requests_per_minute: 1 } }),
+    provider('b', { priority: 2, free: { requests_per_minute: 1 } }),
+  ];
+  const used: string[] = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) => {
+      used.push(String(input).includes('a.test') ? 'a' : 'b');
+      return okResponse('ok');
+    },
+  });
+
+  await router.chat({ messages: [{ role: 'user', content: 'one' }] });
+  await router.chat({ messages: [{ role: 'user', content: 'two' }] });
+  assert.deepEqual(used, ['a', 'b'], 'each pool takes one, then the full one is passed over');
+
+  const third = await router.chat({ messages: [{ role: 'user', content: 'three' }] });
+  assert.equal(third.ok, false, 'with both pools full for the minute the request is refused, not forced through');
+  assert.deepEqual(third.skipped.map((skip) => skip.reason), ['minute-cap', 'minute-cap']);
+});
+
+test('a request already in flight pushes the next one to another pool', async () => {
+  const providers = [provider('a', { priority: 1 }), provider('b', { priority: 2 })];
+  const used: string[] = [];
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) => {
+      const id = String(input).includes('a.test') ? 'a' : 'b';
+      used.push(id);
+      if (id === 'a') await held;
+      return okResponse('ok');
+    },
+  });
+
+  const first = router.chat({ messages: [{ role: 'user', content: 'one' }] });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const second = await router.chat({ messages: [{ role: 'user', content: 'two' }] });
+  release?.();
+  const done = await first;
+  assert.equal(done.ok, true);
+  assert.equal(second.ok, true);
+  assert.deepEqual(used, ['a', 'b'], 'the second request does not queue behind the busy pool');
+});
+
+test('honours a Retry-After longer than its own cooldown', async () => {
+  const providers = [provider('a', { cooldown_seconds: 10 })];
+  const quota = new QuotaTracker(providers);
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota,
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ error: { message: 'slow down' } }), {
+        status: 429,
+        headers: { 'content-type': 'application/json', 'retry-after': '120' },
+      }),
+  });
+
+  await router.chat({ messages: [{ role: 'user', content: 'hi' }] });
+  const left = quota.statusFor(providers[0] as never, false).cooldown_seconds_left;
+  assert.ok(left > 100 && left <= 120, `expected about 120s of rest, got ${left}s`);
+});
+
+test('reads the wait out of the error text when there is no header', async () => {
+  const providers = [provider('a', { cooldown_seconds: 10 })];
+  const quota = new QuotaTracker(providers);
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota,
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ error: { message: 'Free limit reached: 1 reply every 45 seconds. Retry after 39s.' } }), {
+        status: 402,
+        headers: { 'content-type': 'application/json' },
+      }),
+  });
+
+  await router.chat({ messages: [{ role: 'user', content: 'hi' }] });
+  const left = quota.statusFor(providers[0] as never, false).cooldown_seconds_left;
+  assert.ok(left >= 39 && left <= 45, `expected the provider's 39s wait, got ${left}s`);
+});
+
+test('a provider that keeps failing rests longer each time', async () => {
+  const providers = [provider('a', { cooldown_seconds: 10 })];
+  let clock = Date.parse('2026-12-26T00:00:00Z');
+  const quota = new QuotaTracker(providers, undefined, () => clock);
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota,
+    fetchImpl: async () => refusal(503),
+  });
+
+  await router.chat({ messages: [{ role: 'user', content: 'one' }] });
+  const first = quota.statusFor(providers[0] as never, false).cooldown_seconds_left;
+  clock += 60_000;
+  await router.chat({ messages: [{ role: 'user', content: 'two' }] });
+  const second = quota.statusFor(providers[0] as never, false).cooldown_seconds_left;
+  clock += 60_000;
+  await router.chat({ messages: [{ role: 'user', content: 'three' }] });
+  const third = quota.statusFor(providers[0] as never, false).cooldown_seconds_left;
+
+  assert.equal(first, 10);
+  assert.equal(second, 20);
+  assert.equal(third, 40);
+});
+
+test('stops failing over once the request budget is spent', async () => {
+  const providers = [provider('slow', { priority: 1 }), provider('never', { priority: 2 })];
+  const calls: string[] = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    requestBudgetMs: 50,
+    fetchImpl: async (input) => {
+      calls.push(String(input));
+      if (String(input).includes('slow.test')) {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        return refusal(503);
+      }
+      return okResponse('too late');
+    },
+  });
+
+  const outcome = await router.chat({ messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(outcome.ok, false);
+  assert.equal(calls.length, 1, 'the second provider is not started after the budget is gone');
+  assert.equal(outcome.attempts.at(-1)?.reason, 'request budget spent');
+});

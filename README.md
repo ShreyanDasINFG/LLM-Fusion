@@ -35,6 +35,8 @@ Fresh out of the box, five routes work with no account and no key at all. Free.a
 
 Two things soften the wait. Identical requests are answered from a five minute cache, and a request that finds every provider cooling waits for the shortest cooldown instead of failing. That is enough to work with the thing before you ever make an account. One free key from the table below still beats it by a wide margin.
 
+Measured on 2026-12-26, because a catalogue size says nothing about throughput. One question at a time, the way a phone user actually asks: 6 of 6 answered, 0.8 s to 24.5 s each, the slow ones waiting out a pool's cooldown. A burst of 50 at once: every pool that had any allowance answered, and the rest were refused within the request budget. The free routes together are worth a few requests a minute, not fifty a second; the router's job is to spend what exists in the right order and fail honestly when it is gone.
+
 What you give up on those routes: anonymity is not privacy. Kilo's own docs say its free routes may go to providers that log prompts, and AI Horde asks you to treat every request as public because volunteers run the workers. Pollinations is best effort with no promises. Do not send anything private through a route that needs no account.
 
 ## Free keys, what each one gets
@@ -82,6 +84,12 @@ There are no interactive terminal menus. The process only serves. The dashboard 
 
 Response headers say what happened: `x-llm-fusion-provider` (who answered), `x-llm-fusion-attempts` (real upstream calls), `x-llm-fusion-skipped` (providers passed over and why), `x-llm-fusion-cache` (`hit` or `miss`). Full routing rules and error shapes: [docs/API.md](docs/API.md).
 
+## How a request is routed
+
+Each request goes to the pool with the most room, not simply the best priority: fewest requests already in flight, then most left of its per-minute allowance, then priority, then whichever answered longest ago. A pool that refuses rests, and the rest doubles each time it fails again, up to `LLMFUSION_MAX_COOLDOWN_SECONDS`. When a pool says how long to wait (a `Retry-After` header, or "retry after 39s" in its error), that wait wins if it is longer. One request never spends more than `LLMFUSION_REQUEST_BUDGET_MS` failing over, so a caller gets an honest 502 instead of a two minute hang.
+
+Spreading traffic evenly across every pool was tried first and measured worse: it handed bursts to pools whose own limits are three a minute and one per 45 seconds, which then refused everything for the next minute. Capacity-weighted order is what ships.
+
 ## What this does not do
 
 - **No tool-calling or vision translation.** Those fields pass through untouched to a provider that supports them; nothing is converted.
@@ -96,7 +104,9 @@ Response headers say what happened: `x-llm-fusion-provider` (who answered), `x-l
 Everything has a default; `cp .env.example .env` only if you want to change something. Every variable is documented in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ```bash
-npm test          # builds, then 36 tests on Node's built-in runner
+npm test          # builds, then 43 tests on Node's built-in runner
+npm run loadtest  # 50 requests through a running server: success rate, fallbacks, where failures came from
+npm run bench     # the same five pools simulated, so a router change can be compared before and after
 npm run verify    # re-probes every provider endpoint and rewrites providers.json dates
 npm run seal      # seal keys.plain.json into keys.enc
 npm run bump -- 0.5.0   # keeps package.json, package-lock.json and src/index.ts in step

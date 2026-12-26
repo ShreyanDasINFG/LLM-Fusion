@@ -250,6 +250,7 @@ export function createServer(deps: ServerDeps): Server {
         'x-llm-fusion-model': outcome.model,
         'x-llm-fusion-attempts': String(outcome.attempts.length),
         'x-llm-fusion-skipped': String(outcome.skipped.length),
+        'x-llm-fusion-trail': outcome.attempts.map((a) => `${a.provider}:${a.ok ? 'ok' : (a.status ?? 'err')}`).join(',').slice(0, 400),
       };
 
       if (outcome.stream && outcome.body) {

@@ -40,9 +40,30 @@ export interface RouterOptions {
   fetchImpl?: typeof fetch;
   defaultTimeoutMs?: number;
   defaultCooldownSeconds?: number;
+  /** Ceiling for a backoff cooldown, however many failures pile up. */
+  maxCooldownSeconds?: number;
+  /** How long one client request may spend trying providers before it gives up. */
+  requestBudgetMs?: number;
   onEvent?: (event: RequestEvent) => void;
   /** When every usable provider is only cooling down, wait this long for the shortest cooldown. */
   waitForCooldownMs?: number;
+}
+
+/** The wait a provider asked for, from its Retry-After header or its error text. */
+export function retryAfterSeconds(response: Response, detail: string): number | null {
+  const header = response.headers.get('retry-after');
+  if (header) {
+    const seconds = Number(header);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds);
+    const date = Date.parse(header);
+    if (Number.isFinite(date)) {
+      const delta = Math.ceil((date - Date.now()) / 1000);
+      if (delta > 0) return delta;
+    }
+  }
+  const match = /(?:retry|try again)\s+(?:after|in)\s+(\d+)\s*s/i.exec(detail);
+  if (match?.[1]) return Number(match[1]);
+  return null;
 }
 
 function extractTokens(text: string): number | undefined {
@@ -69,6 +90,10 @@ export class Router {
   private defaultCooldownSeconds: number;
   private readonly onEvent?: (event: RequestEvent) => void;
   private waitForCooldownMs: number;
+  private maxCooldownSeconds: number;
+  private requestBudgetMs: number;
+  /** Requests currently waiting on each provider, used to spread load. */
+  private readonly inflight = new Map<string, number>();
 
   constructor(options: RouterOptions) {
     this.providers = options.providers;
@@ -80,15 +105,21 @@ export class Router {
     this.defaultCooldownSeconds = options.defaultCooldownSeconds ?? 60;
     if (options.onEvent) this.onEvent = options.onEvent;
     this.waitForCooldownMs = options.waitForCooldownMs ?? 0;
+    this.maxCooldownSeconds = options.maxCooldownSeconds ?? 900;
+    this.requestBudgetMs = options.requestBudgetMs ?? 30_000;
   }
 
   setWaitForCooldown(ms: number): void {
     this.waitForCooldownMs = Math.max(0, ms);
   }
 
-  /** Shortest remaining cooldown among candidates that are otherwise usable. */
+  /**
+   * How long until the soonest of the usable providers is ready again.
+   * A cooldown ends when it ends; a per-minute limit clears at the next minute.
+   */
   private shortestCooldownMs(body: ChatRequestBody): number {
     let shortest = Number.POSITIVE_INFINITY;
+    const untilNextMinute = 60_000 - (Date.now() % 60_000);
     for (const provider of this.candidates(body.model)) {
       const key = this.keys.get(provider);
       const decision = this.quota.decision(provider, key !== undefined);
@@ -96,6 +127,8 @@ export class Router {
       if (decision.reason === 'cooldown' && decision.detail) {
         const seconds = Number(decision.detail.replace(/[^0-9]/g, ''));
         if (Number.isFinite(seconds)) shortest = Math.min(shortest, seconds * 1000);
+      } else if (decision.reason === 'minute-cap') {
+        shortest = Math.min(shortest, untilNextMinute);
       }
     }
     return Number.isFinite(shortest) ? shortest : Number.POSITIVE_INFINITY;
@@ -124,6 +157,44 @@ export class Router {
     return ordered;
   }
 
+  /**
+   * Which provider a request should try first.
+   *
+   * Measured, not guessed: spreading load evenly across every keyless pool
+   * looked fair but scored far worse than capacity-weighted order, because the
+   * pools with tiny per-minute limits (3/min, 1 per 45s) were handed traffic
+   * they could not take and then refused the next minute's worth too. So the
+   * order is: fewest requests already in flight, then most room left this
+   * minute, then priority, then whichever answered longest ago. A busy pool
+   * steps aside for an idle one, but a pool with no per-minute limit is not
+   * demoted just for being used.
+   */
+  rotation(model?: string): ProviderConfig[] {
+    const candidates = this.candidates(model);
+    if (candidates.length <= 1) return candidates;
+    return [...candidates].sort((a, b) => {
+      const inflight = (this.inflight.get(a.id) ?? 0) - (this.inflight.get(b.id) ?? 0);
+      if (inflight !== 0) return inflight;
+      const room = this.quota.minuteHeadroom(a) - this.quota.minuteHeadroom(b);
+      if (room !== 0) return room > 0 ? -1 : 1;
+      const priority = (a.priority ?? 100) - (b.priority ?? 100);
+      if (priority !== 0) return priority;
+      return this.quota.lastUsedAt(a.id) - this.quota.lastUsedAt(b.id);
+    });
+  }
+
+  /**
+   * How long a provider should rest after this failure: the provider's own
+   * cooldown, doubled for each consecutive failure, and never shorter than a
+   * Retry-After the provider asked for.
+   */
+  private cooldownFor(provider: ProviderConfig, retryAfterSeconds: number | null): number {
+    const base = provider.cooldown_seconds ?? this.defaultCooldownSeconds;
+    const failures = this.quota.consecutiveFailures(provider.id) + 1;
+    const backoff = base * Math.min(2 ** Math.max(0, failures - 1), 8);
+    return Math.min(Math.max(retryAfterSeconds ?? 0, backoff), this.maxCooldownSeconds);
+  }
+
   modelFor(provider: ProviderConfig, requested?: string): string {
     if (typeof requested === 'string' && requested.startsWith(`${provider.id}/`)) {
       return requested.slice(provider.id.length + 1);
@@ -135,8 +206,10 @@ export class Router {
     const first = await this.attempt(body);
     if (first.ok || this.waitForCooldownMs <= 0) return first;
     // Nothing was ready, but a free tier may be about to come back: wait once, then retry.
+    // The wait never outlives the request budget, so a caller is not left hanging.
+    const allowed = Math.min(this.waitForCooldownMs, this.requestBudgetMs);
     const wait = this.shortestCooldownMs(body);
-    if (!Number.isFinite(wait) || wait <= 0 || wait > this.waitForCooldownMs) return first;
+    if (!Number.isFinite(wait) || wait <= 0 || wait > allowed) return first;
     this.logger.info('waiting_for_cooldown', { wait_ms: wait });
     await new Promise((resolve) => setTimeout(resolve, wait + 250));
     const second = await this.attempt(body);
@@ -147,8 +220,15 @@ export class Router {
     const attempts: Attempt[] = [];
     const skipped: Skip[] = [];
     const stream = body.stream === true;
+    const deadline = Date.now() + this.requestBudgetMs;
 
-    for (const provider of this.candidates(body.model)) {
+    for (const provider of this.rotation(body.model)) {
+      if (attempts.length > 0 && Date.now() >= deadline) {
+        attempts.push({ provider: provider.id, ok: false, reason: 'request budget spent', ms: 0 });
+        this.logger.info('request_budget_spent', { provider: provider.id, budget_ms: this.requestBudgetMs });
+        break;
+      }
+
       const key = this.keys.get(provider);
       const decision = this.quota.decision(provider, key !== undefined);
       if (!decision.ok) {
@@ -163,6 +243,7 @@ export class Router {
       if (key) headers.authorization = `Bearer ${key}`;
 
       let response: Response;
+      this.inflight.set(provider.id, (this.inflight.get(provider.id) ?? 0) + 1);
       try {
         response = await this.fetchImpl(provider.base_url, {
           method: 'POST',
@@ -172,12 +253,13 @@ export class Router {
         });
       } catch (error) {
         const reason = `network: ${(error as Error).name || (error as Error).message}`;
-        const cooldown = provider.cooldown_seconds ?? this.defaultCooldownSeconds;
-        this.quota.recordFailure(provider, reason, cooldown);
+        this.quota.recordFailure(provider, reason, this.cooldownFor(provider, null));
         attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: 0, ms: Date.now() - started, reason });
         continue;
+      } finally {
+        this.inflight.set(provider.id, Math.max(0, (this.inflight.get(provider.id) ?? 1) - 1));
       }
 
       if (!response.ok) {
@@ -189,16 +271,16 @@ export class Router {
         }
         const reason = `http ${response.status}${detail ? `: ${detail.replace(/\s+/g, ' ')}` : ''}`;
         const retryable = response.status === 402 || response.status === 429 || response.status >= 500;
-        const cooldown = retryable ? (provider.cooldown_seconds ?? this.defaultCooldownSeconds) : 10;
+        const cooldown = retryable ? this.cooldownFor(provider, retryAfterSeconds(response, detail)) : 10;
         this.quota.recordFailure(provider, reason, cooldown);
-        attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started });
+        attempts.push({ provider: provider.id, ok: false, reason, ms: Date.now() - started, status: response.status });
         this.logger.info('provider_failed', { provider: provider.id, reason, ms: Date.now() - started });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms: Date.now() - started, reason });
         continue;
       }
 
       const ms = Date.now() - started;
-      attempts.push({ provider: provider.id, ok: true, ms });
+      attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
       this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
       this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
 
