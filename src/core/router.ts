@@ -96,6 +96,28 @@ export function isEmptyCompletion(text: string): boolean {
   return content === null || content === undefined;
 }
 
+/**
+ * A streaming reply can fail after its headers say 200: the provider sends an
+ * error frame, or closes without sending anything. Until the first real chunk
+ * arrives nothing has been shown to the caller, so that is still a failover;
+ * after it, the only honest thing is to end the stream with an error event.
+ */
+export function streamStartsWithError(text: string): boolean {
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('data:')) continue;
+    const payload = trimmed.slice(5).trim();
+    if (!payload || payload === '[DONE]') continue;
+    try {
+      const parsed = JSON.parse(payload) as { error?: unknown; choices?: unknown };
+      if (parsed.error && !parsed.choices) return true;
+    } catch {
+      // A partial JSON frame is not an error; it is a chunk boundary.
+    }
+  }
+  return false;
+}
+
 function extractTokens(text: string): number | undefined {
   try {
     const parsed = JSON.parse(text) as { usage?: { total_tokens?: number } };
@@ -225,6 +247,75 @@ export class Router {
     return Math.min(Math.max(retryAfterSeconds ?? 0, backoff), this.maxCooldownSeconds);
   }
 
+  /**
+   * Reads the first chunk of a stream before handing it to the caller. If the
+   * provider errored, timed out or sent nothing, nothing has been shown yet and
+   * the request can still fail over. Once a chunk is in hand, the returned
+   * stream replays it and then pumps the rest, turning a later failure into an
+   * error event instead of a silently truncated answer.
+   */
+  private async openStream(
+    response: Response,
+    provider: ProviderConfig,
+  ): Promise<{ ok: true; body: ReadableStream<Uint8Array> } | { ok: false; reason: string }> {
+    const reader = response.body?.getReader();
+    if (!reader) return { ok: false, reason: 'empty stream' };
+    const startBudget = Math.min(provider.timeout_ms ?? this.defaultTimeoutMs, 20_000);
+
+    const started = await (async (): Promise<{ ok: true; chunk: Uint8Array } | { ok: false; reason: string }> => {
+      try {
+        const timer = new Promise<never>((_, reject) => {
+          const handle = setTimeout(() => reject(new Error('no first chunk')), startBudget);
+          (handle as unknown as { unref?: () => void }).unref?.();
+        });
+        const read = await Promise.race([reader.read(), timer]);
+        if (read.done || !read.value || read.value.length === 0) {
+          await reader.cancel().catch(() => undefined);
+          return { ok: false, reason: 'empty stream' };
+        }
+        return { ok: true, chunk: read.value };
+      } catch (error) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, reason: `stream: ${(error as Error).message}` };
+      }
+    })();
+    if (!started.ok) return started;
+
+    const head = new TextDecoder().decode(started.chunk);
+    if (streamStartsWithError(head)) {
+      await reader.cancel().catch(() => undefined);
+      return { ok: false, reason: `stream error: ${head.slice(0, 120).replace(/\s+/g, ' ')}` };
+    }
+
+    const chunk = started.chunk;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+      },
+      async pull(controller) {
+        try {
+          const next = await reader.read();
+          if (next.done) {
+            controller.close();
+            return;
+          }
+          if (next.value) controller.enqueue(next.value);
+        } catch {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({ error: { message: 'upstream stream failed', type: 'upstream_stream_error' } })}\n\n`,
+            ),
+          );
+          controller.close();
+        }
+      },
+      async cancel(reason) {
+        await reader.cancel(reason).catch(() => undefined);
+      },
+    });
+    return { ok: true, body };
+  }
+
   modelFor(provider: ProviderConfig, requested?: string): string {
     if (typeof requested === 'string' && requested.startsWith(`${provider.id}/`)) {
       return requested.slice(provider.id.length + 1);
@@ -317,6 +408,14 @@ export class Router {
       const ms = Date.now() - started;
 
       if (stream) {
+        const opened = await this.openStream(response, provider);
+        if (!opened.ok) {
+          this.quota.recordFailure(provider, opened.reason, this.cooldownFor(provider, 15), model);
+          attempts.push({ provider: provider.id, ok: false, reason: opened.reason, ms: Date.now() - started, status: response.status });
+          this.logger.info('provider_failed', { provider: provider.id, reason: opened.reason, ms: Date.now() - started });
+          this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: false, status: response.status, ms: Date.now() - started, reason: opened.reason });
+          continue;
+        }
         attempts.push({ provider: provider.id, ok: true, ms, status: response.status });
         this.logger.info('provider_ok', { provider: provider.id, model, stream, ms });
         this.emit({ ts: new Date().toISOString(), provider: provider.id, ok: true, status: response.status, ms, model });
@@ -329,7 +428,7 @@ export class Router {
           attempts,
           skipped,
           ms,
-          body: response.body,
+          body: opened.body,
           contentType: response.headers.get('content-type') ?? 'text/event-stream',
         };
       }

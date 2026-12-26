@@ -55,7 +55,7 @@ When every provider is skipped and the reason is only cooling down, the request 
 
 A provider that refuses, times out, cannot be reached, returns a 5xx, or answers 200 with an empty message is a failure, and the next pool is tried. An empty 200 is the one that used to slip through: a reasoning model that spends its whole budget thinking returns a well-formed response with no text in it, which looks like success to a client. Responses that carry `tool_calls` are not empty, so tool use is unaffected.
 
-Streaming is the exception: once a stream has started, the answer is being sent as it arrives, so a stream that breaks partway cannot be retried on another pool. The caller sees the truncated stream.
+Streaming gets the same treatment up to a point. The router reads the first chunk before it hands the stream to the caller, so a provider that answers 200 and then sends an error frame, or closes without sending anything, is a failure like any other and the next pool is tried. Once a real chunk is in hand the answer is already on its way, so a break after that cannot be retried: the stream ends with a `data: {"error":{"type":"upstream_stream_error"}}` event rather than stopping silently.
 
 ## Failure body
 

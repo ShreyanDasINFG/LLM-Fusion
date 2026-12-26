@@ -358,3 +358,69 @@ test('a provider that allows one request at a time is not given two', async () =
   assert.equal(second.ok, false);
   assert.deepEqual(second.skipped, [{ provider: 'single', reason: 'busy' }]);
 });
+
+function sse(chunks: string[]): Response {
+  const encoder = new TextEncoder();
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    }),
+    { status: 200, headers: { 'content-type': 'text/event-stream' } },
+  );
+}
+
+async function bodyText(stream: ReadableStream<Uint8Array> | null | undefined): Promise<string> {
+  if (!stream) return '';
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let out = '';
+  for (;;) {
+    const next = await reader.read();
+    if (next.done) break;
+    out += decoder.decode(next.value, { stream: true });
+  }
+  return out;
+}
+
+test('a stream that errors before its first token fails over to the next provider', async () => {
+  const providers = [provider('badstream', { priority: 1 }), provider('goodstream', { priority: 2 })];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) =>
+      String(input).includes('badstream.test')
+        ? sse(['data: {"error":{"message":"upstream exploded"}}\n\n'])
+        : sse(['data: {"choices":[{"delta":{"content":"hello"}}]}\n\n', 'data: [DONE]\n\n']),
+  });
+
+  const outcome = await router.chat({ stream: true, messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.provider.id, 'goodstream');
+  assert.match(outcome.attempts[0]?.reason ?? '', /stream error/);
+  assert.match(await bodyText(outcome.body), /hello/);
+});
+
+test('a stream that closes without sending anything fails over too', async () => {
+  const providers = [provider('silent', { priority: 1 }), provider('talker', { priority: 2 })];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) =>
+      String(input).includes('silent.test')
+        ? sse([])
+        : sse(['data: {"choices":[{"delta":{"content":"second"}}]}\n\n', 'data: [DONE]\n\n']),
+  });
+
+  const outcome = await router.chat({ stream: true, messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.provider.id, 'talker');
+  assert.equal(outcome.attempts[0]?.reason, 'empty stream');
+  assert.match(await bodyText(outcome.body), /second/);
+});

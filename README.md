@@ -109,7 +109,7 @@ Two other orders were measured on the same 50-request burst and dropped. Even ro
 ## What this does not do
 
 - **No tool-calling or vision translation.** Those fields pass through untouched to a provider that supports them; nothing is converted.
-- **No retry inside a stream.** Once a provider starts streaming, a broken stream cannot be finished from another pool. Non-streaming requests fail over on anything, including an empty reply.
+- **No retry once a stream has delivered a token.** A stream that fails before its first chunk does fail over, and one that breaks later ends with an explicit error event, but the rest of a broken answer cannot be fetched from another pool.
 - **No provider adapters beyond OpenAI-compatible HTTP.** A provider that needs a different auth header or a non-OpenAI body would need one written.
 - **No tokenizer.** Usage is counted from what the provider reports, so a provider that omits `usage` shows requests only.
 - **No per-user accounts.** One optional shared token, nothing more.
