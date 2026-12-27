@@ -12,6 +12,9 @@ const state = {
   usageMetric: 'requests',
   editingLocal: null,
   localRuntimes: null,
+  providerFilter: '',
+  providerReadyOnly: false,
+  noticeOpen: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -44,17 +47,46 @@ async function api(path, options = {}) {
 /* ---------- charts ---------- */
 
 function renderChart(target, series, key) {
+  const total = series.reduce((sum, point) => sum + point[key], 0);
   const max = Math.max(1, ...series.map((point) => point[key]));
+  if (series.length === 0 || total === 0) {
+    target.classList.add('empty-state');
+    target.innerHTML = `<div class="chart-empty">Nothing recorded in the last ${series.length} days yet. A bar appears here the first time a request goes through.</div>`;
+    return;
+  }
+  target.classList.remove('empty-state');
   target.innerHTML = series
     .map((point) => {
       const height = Math.round((point[key] / max) * 100);
       const label = point.date.slice(5);
       return `<div class="bar-wrap" title="${esc(point.date)}: ${num(point[key])}">
-        <div class="bar ${point[key] === 0 ? 'empty' : ''}" style="height:${point[key] === 0 ? 2 : Math.max(4, height)}%"></div>
+        <div class="bar ${point[key] === 0 ? 'empty' : ''}" style="height:${point[key] === 0 ? 2 : Math.max(6, height)}%"></div>
         <div class="bar-label">${esc(label)}</div>
       </div>`;
     })
     .join('');
+}
+
+/** A last-error string the table can show: a short label, with the raw body kept in the title. */
+function errorSummary(text) {
+  if (!text) return '';
+  const raw = String(text);
+  const status = raw.match(/\b(4\d\d|5\d\d)\b/);
+  const label = status
+    ? {
+        400: 'bad request (400)',
+        401: 'needs a key (401)',
+        402: 'needs payment (402)',
+        403: 'blocked (403)',
+        404: 'not found (404)',
+        429: 'rate limited (429)',
+      }[status[1]] || `upstream error (${status[1]})`
+    : /timeout|aborted|ETIMEDOUT/i.test(raw)
+      ? 'timed out'
+      : raw.length > 48
+        ? `${raw.slice(0, 45)}…`
+        : raw;
+  return label;
 }
 
 /* ---------- views ---------- */
@@ -64,15 +96,24 @@ function renderOverview() {
   if (!data) return;
   const notice = $('keyless-notice');
   if (data.keyless_only) {
+    const keylessCount = state.providers.filter((p) => p.keyless && p.kind !== 'local' && p.enabled !== false).length;
     notice.hidden = false;
+    const open = state.noticeOpen;
     notice.innerHTML =
-      'No provider key is set yet, so requests go to the routes that need no account: any local model runtime that is running, and the anonymous gateways (Kilo, AI Horde, Pollinations). ' +
-      'A free key from any of these takes a minute and needs no card: ' +
-      '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, ' +
-      '<a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>, ' +
-      '<a href="https://dash.llm7.io/#/api-keys" target="_blank" rel="noopener">LLM7</a>, ' +
-      '<a href="https://github.com/settings/tokens" target="_blank" rel="noopener">GitHub Models</a>. ' +
-      'Paste one into the Keys view and it becomes the first route.';
+      `<div class="notice-line">
+         <span>No provider key set: requests go to the ${keylessCount} routes that need no account.</span>
+         <button class="btn ghost small" id="notice-toggle">${open ? 'Hide' : 'Details'}</button>
+       </div>` +
+      (open
+        ? `<div class="notice-body">
+             Any local model runtime that is running answers too. A free key from any of these takes a minute and needs no card:
+             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>,
+             <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq</a>,
+             <a href="https://dash.llm7.io/#/api-keys" target="_blank" rel="noopener">LLM7</a>,
+             <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">GitHub Models</a>.
+             Paste one into the Keys view and it becomes the first route.
+           </div>`
+        : '');
   } else {
     notice.hidden = true;
   }
@@ -101,7 +142,11 @@ function renderOverview() {
   const series = (state.analytics && state.analytics.series) || [];
   renderChart($('chart'), series, 'requests');
   const total = series.reduce((sum, point) => sum + point.requests, 0);
-  $('chart-note').textContent = `${num(total)} ${total === 1 ? 'request' : 'requests'} in the window`;
+  const peak = series.reduce((best, point) => (point.requests > (best ? best.requests : -1) ? point : best), null);
+  $('chart-note').textContent =
+    total === 0
+      ? 'nothing yet'
+      : `${num(total)} ${total === 1 ? 'request' : 'requests'} in the window, peak ${num(peak.requests)} on ${peak.date.slice(5)}`;
 
   const trials = state.providers.filter((p) => p.tier === 'trial');
   const activeTrials = trials.filter((p) => p.has_key || (p.trial && p.trial.days_left !== null));
@@ -141,10 +186,24 @@ function providerState(provider) {
   return { cls: reason === 'cooldown' ? 'warn' : 'bad', text: friendly };
 }
 
+/** Whether a provider passes the two controls above the table. */
+function providerMatches(provider) {
+  if (state.providerReadyOnly && !provider.ready) return false;
+  const query = state.providerFilter.trim().toLowerCase();
+  if (!query) return true;
+  return [provider.id, provider.label, provider.model, ...(provider.models || [])]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(query);
+}
+
 function renderProviders() {
-  const rows = state.providers
-    .slice()
-    .sort((a, b) => a.priority - b.priority)
+  const all = state.providers.slice().sort((a, b) => a.priority - b.priority);
+  const visible = all.filter(providerMatches);
+  const shown = $('provider-shown');
+  if (shown) shown.textContent = `${visible.length} of ${all.length} shown`;
+  const rows = visible
     .map((provider, index, list) => {
       const st = providerState(provider);
       const cap = provider.requests_per_day ? ` / ${provider.requests_per_day}` : '';
@@ -166,7 +225,7 @@ function renderProviders() {
         <td data-label="Order" class="num">${provider.priority}</td>
         <td data-label="Requests today" class="num">${num(provider.requests_today)}${cap}</td>
         <td data-label="Key">${provider.has_key ? 'set' : provider.keyless ? 'not needed' : '<span class="muted">missing</span>'}</td>
-        <td data-label="Last error" class="wrap" title="${esc(provider.last_error || '')}">${provider.last_error ? esc(provider.last_error.slice(0, 90)) : '<span class="muted">—</span>'}</td>
+        <td data-label="Last error" class="wrap" title="${esc(provider.last_error || '')}">${provider.last_error ? esc(errorSummary(provider.last_error)) : '<span class="muted">—</span>'}</td>
         <td class="actions">
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="-1" ${index === 0 ? 'disabled' : ''}>↑</button>
           <button class="btn ghost small" data-move="${esc(provider.id)}" data-dir="1" ${index === list.length - 1 ? 'disabled' : ''}>↓</button>
@@ -175,9 +234,12 @@ function renderProviders() {
         </td>
       </tr>${editRow}`;
     });
+  const body = rows.length
+    ? rows.join('')
+    : '<tr><td colspan="8" class="muted">No provider matches that filter.</td></tr>';
   $('providers-table').innerHTML = `<thead><tr>
       <th>Provider</th><th>Tier</th><th>State</th><th>Order</th><th>Requests today</th><th>Key</th><th>Last error</th><th></th>
-    </tr></thead><tbody>${rows.join('')}</tbody>`;
+    </tr></thead><tbody>${body}</tbody>`;
 }
 
 function renderKeys() {
@@ -217,7 +279,8 @@ function renderUsage() {
 
   const totalRequests = series.reduce((sum, point) => sum + point.requests, 0);
   const totalTokens = series.reduce((sum, point) => sum + point.tokens, 0);
-  const todayRequests = state.providers.reduce((sum, p) => sum + p.requests_today, 0) || 1;
+  const todayRequests = state.providers.reduce((sum, p) => sum + p.requests_today, 0);
+  const shareBase = todayRequests || 1;
   const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
   $('usage-summary').textContent =
     `${plural(totalRequests, 'request')} and ${num(totalTokens)} tokens over ${series.length} days; ` +
@@ -227,7 +290,7 @@ function renderUsage() {
     .slice()
     .sort((a, b) => b.requests_today - a.requests_today)
     .map((p) => {
-      const share = Math.round((p.requests_today / todayRequests) * 100);
+      const share = Math.round((p.requests_today / shareBase) * 100);
       return `<tr>
       <td class="primary"><strong>${esc(p.label)}</strong></td>
       <td data-label="Tier"><span class="badge ${p.tier}">${esc(p.tier)}</span></td>
@@ -498,6 +561,22 @@ document.addEventListener('click', async (event) => {
       toast(error.message, true);
     }
   }
+});
+
+$('provider-filter').addEventListener('input', (event) => {
+  state.providerFilter = event.target.value;
+  if (state.view === 'providers') renderProviders();
+});
+
+$('provider-ready-only').addEventListener('change', (event) => {
+  state.providerReadyOnly = event.target.checked;
+  if (state.view === 'providers') renderProviders();
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('#notice-toggle')) return;
+  state.noticeOpen = !state.noticeOpen;
+  if (state.overview) renderOverview();
 });
 
 $('settings-form').addEventListener('submit', async (event) => {
