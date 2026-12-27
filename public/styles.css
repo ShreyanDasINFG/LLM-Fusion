@@ -230,9 +230,21 @@ input:focus, .select:focus { outline: 1px solid var(--accent); border-color: var
 
 @media (max-width: 860px) {
   .shell { flex-direction: column; }
-  .sidebar { width: auto; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  nav { flex-direction: row; flex-wrap: wrap; }
-  .sidebar-foot { margin: 0; }
+  .sidebar {
+    width: auto; height: auto; position: static; padding: 12px 14px; gap: 8px 12px;
+    display: grid; grid-template-columns: 1fr auto;
+    grid-template-areas: "brand foot" "nav nav";
+    align-items: center;
+  }
+  .brand { grid-area: brand; padding: 0; }
+  nav { grid-area: nav; }
+  .sidebar-foot { grid-area: foot; }
+  /* one row of tabs that scrolls sideways instead of wrapping onto two rows */
+  nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  nav::-webkit-scrollbar { display: none; }
+  .nav-item { flex: 0 0 auto; white-space: nowrap; padding: 8px 11px; }
+  .sidebar-foot { margin: 0; flex-direction: row; align-items: center; gap: 10px; padding: 0; }
+  .sidebar-foot small { display: none; }
   .main { padding: 16px; }
 }
 

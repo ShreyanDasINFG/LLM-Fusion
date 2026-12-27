@@ -28,6 +28,10 @@ export interface ProviderConfig {
   max_concurrent?: number;
   /** Whether the published limits apply to the provider as a whole or to each model separately. */
   limits_per?: 'provider' | 'model';
+  /** True when this entry read a real image back. Set only after such a test, never from a claim. */
+  vision?: boolean;
+  /** The model ids that read images, when the entry serves both kinds. */
+  vision_models?: string[];
   enabled?: boolean;
   docs_url?: string;
   notes?: string;

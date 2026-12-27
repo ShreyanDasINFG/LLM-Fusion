@@ -65,6 +65,8 @@ function providerView(deps: ManagementDeps, provider: ProviderConfig) {
     enabled: provider.enabled !== false,
     priority: provider.priority ?? 100,
     keyless: provider.keyless === true,
+    vision: provider.vision === true,
+    vision_models: provider.vision_models ?? [],
     has_key: deps.keys.has(provider),
     ready: status.ready,
     blocked_by: status.blocked_by ?? null,

@@ -424,3 +424,111 @@ test('a stream that closes without sending anything fails over too', async () =>
   assert.equal(outcome.attempts[0]?.reason, 'empty stream');
   assert.match(await bodyText(outcome.body), /second/);
 });
+
+test('an image request skips every provider that cannot read images', async () => {
+  const providers = [
+    provider('textonly', { priority: 1 }),
+    provider('sees', { priority: 2, vision: true, vision_models: ['sees-model'] }),
+  ];
+  const calls: string[] = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) => {
+      calls.push(String(input));
+      return okResponse('7392');
+    },
+  });
+
+  const outcome = await router.chat({
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'what digits are in this image?' },
+          { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(outcome.ok, true);
+  if (!outcome.ok) return;
+  assert.equal(outcome.provider.id, 'sees');
+  assert.equal(calls.length, 1, 'the text-only provider was never called');
+  assert.ok(outcome.skipped.some((skip) => skip.provider === 'textonly' && skip.reason === 'no-vision'));
+});
+
+test('an image request fails honestly when no provider can see, instead of sending it blind', async () => {
+  const providers = [provider('textonly', { priority: 1 })];
+  const calls: string[] = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) => {
+      calls.push(String(input));
+      return okResponse('I cannot see images');
+    },
+  });
+
+  const outcome = await router.chat({
+    messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }],
+  });
+
+  assert.equal(outcome.ok, false);
+  assert.equal(calls.length, 0);
+  assert.ok(outcome.skipped.some((skip) => skip.reason === 'no-vision'));
+});
+
+test('a pinned model that is not one of the vision ids is skipped for an image', async () => {
+  const providers = [provider('mixed', { priority: 1, vision: true, vision_models: ['mixed-vision'] })];
+  const calls: string[] = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (input) => {
+      calls.push(String(input));
+      return okResponse('7392');
+    },
+  });
+
+  const blind = await router.chat({
+    model: 'mixed/mixed-model',
+    messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }],
+  });
+  assert.equal(blind.ok, false);
+  assert.equal(calls.length, 0);
+
+  const seeing = await router.chat({
+    model: 'mixed/mixed-vision',
+    messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }],
+  });
+  assert.equal(seeing.ok, true);
+  assert.equal(calls.length, 1);
+});
+
+test('an image request on an entry whose default model is text uses that entry vision model', async () => {
+  const providers = [provider('mixed', { priority: 1, model: 'text-default', vision: true, vision_models: ['sees-images', 'also-sees'] })];
+  const bodies: Array<Record<string, unknown>> = [];
+  const router = new Router({
+    providers,
+    keys: new KeyStore({}),
+    quota: new QuotaTracker(providers),
+    fetchImpl: async (_input, init) => {
+      bodies.push(JSON.parse(String(init?.body ?? '{}')));
+      return okResponse('7392');
+    },
+  });
+
+  const outcome = await router.chat({
+    messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] }],
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(bodies[0]?.model, 'sees-images');
+
+  await router.chat({ messages: [{ role: 'user', content: 'plain text' }] });
+  assert.equal(bodies[1]?.model, 'text-default', 'a text request still uses the default model');
+});

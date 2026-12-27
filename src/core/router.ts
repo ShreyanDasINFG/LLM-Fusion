@@ -316,9 +316,14 @@ export class Router {
     return { ok: true, body };
   }
 
-  modelFor(provider: ProviderConfig, requested?: string): string {
+  modelFor(provider: ProviderConfig, requested?: string, needsImages = false): string {
     if (typeof requested === 'string' && requested.startsWith(`${provider.id}/`)) {
       return requested.slice(provider.id.length + 1);
+    }
+    // A pinned id wins. Otherwise an image request uses the entry's vision model,
+    // so an entry whose default is text can still serve the image.
+    if (needsImages && provider.vision === true && provider.vision_models?.length) {
+      return provider.vision_models[0]!;
     }
     return provider.model;
   }
@@ -337,10 +342,29 @@ export class Router {
     return second.ok ? second : { ...second, skipped: [...first.skipped, ...second.skipped], attempts: [...first.attempts, ...second.attempts] };
   }
 
+  /** True when any message carries an image part, in either OpenAI shape. */
+  private wantsImages(body: ChatRequestBody): boolean {
+    return body.messages.some((message) => {
+      if (!Array.isArray(message.content)) return false;
+      return (message.content as Array<{ type?: string }>).some(
+        (part) => part !== null && typeof part === 'object' && (part.type === 'image_url' || part.type === 'input_image'),
+      );
+    });
+  }
+
+  /** Whether this provider may be handed an image: only entries that proved they read one. */
+  private canReadImages(provider: ProviderConfig, model: string): boolean {
+    if (provider.vision !== true) return false;
+    const listed = provider.vision_models;
+    if (!listed || listed.length === 0) return true;
+    return listed.includes(model);
+  }
+
   private async attempt(body: ChatRequestBody): Promise<RouteOutcome> {
     const attempts: Attempt[] = [];
     const skipped: Skip[] = [];
     const stream = body.stream === true;
+    const needsImages = this.wantsImages(body);
     const deadline = Date.now() + this.requestBudgetMs;
 
     for (const provider of this.rotation(body.model)) {
@@ -356,7 +380,13 @@ export class Router {
       }
 
       const key = this.keys.get(provider);
-      const model = this.modelFor(provider, body.model);
+      const model = this.modelFor(provider, body.model, needsImages);
+      // An image must never land on a model that cannot see it: skip rather than
+      // send it somewhere it will be dropped or refused.
+      if (needsImages && !this.canReadImages(provider, model)) {
+        skipped.push({ provider: provider.id, reason: 'no-vision' });
+        continue;
+      }
       const decision = this.quota.decision(provider, key !== undefined, model);
       if (!decision.ok) {
         skipped.push({ provider: provider.id, reason: decision.reason ?? 'unavailable' });

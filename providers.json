@@ -1434,7 +1434,7 @@
         "tokens_per_day": 6000,
         "notes": "Keyless, no account. The anonymous budget is about 6,000 tokens a DAY for the whole IP, not per request: the API reports it as daily_remaining and it fell from 5,374 to 2,644 across this session's probing. Their pricing page puts one chat reply at 500-2,000 tokens, so anonymous use is roughly 3-10 replies a day. Signing up raises it to 30,000 tokens/day, which we do not do. Measured 2026-12-26: all 14 chat ids answered; POST /v1/image/generate/ with flux-schnell produced a 1024x1024 PNG; /v1/tts/ returned a real WAV; /v1/translate/ and /v1/ocr/ answered; /v1/embeddings/, /v1/stt/ and /v1/image/describe/ return 429 requires_signup."
       },
-      "notes": "No key, no account, small daily token pool. Chat works through this router; the same host also does image generation, TTS, OCR and translate on their own non-OpenAI paths (see free.notes). The 576-model directory on free.ai is their tool catalogue, not this API: /v1/models lists exactly the 14 chat ids.",
+      "notes": "No key, no account, small daily token pool. Chat works through this router; the same host also does image generation, TTS, OCR and translate on their own non-OpenAI paths (see free.notes). The 576-model directory on free.ai is their tool catalogue, not this API: /v1/models lists exactly the 14 chat ids. Image test 2026-12-27 12:19 IST: qwen-vl and qwen25-vl both read 7392 back from a picture of those digits; no other id in its 14 serves images.",
       "verification": {
         "checked_at": "2026-12-26T03:46:20Z",
         "status": 200,
@@ -1445,7 +1445,12 @@
         "at": "2026-12-26T18:29:08.602Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "vision": true,
+      "vision_models": [
+        "qwen-vl",
+        "qwen25-vl"
+      ]
     },
     {
       "tier": "permanent",
@@ -1561,7 +1566,11 @@
       "base_url": "https://gateway.vlm.run/openai/chat/completions",
       "model": "qwen/qwen3.5-0.8b",
       "models": [
-        "qwen/qwen3.5-0.8b"
+        "qwen/qwen3.5-0.8b",
+        "paddlepaddle/paddleocr-vl-1.8",
+        "ibm-granite/granite-docling-v2-2b",
+        "lightonai/lightonocr-3-4b",
+        "paddleocr/pp-ocrv6"
       ],
       "priority": 12,
       "free": {
@@ -1569,13 +1578,21 @@
         "requests_per_day": 100,
         "notes": "Anonymous per IP: 10 requests/min, 30/hour, 100/day plus a $2.00/day spend cap shared by chat, embeddings and transcriptions. Measured 2026-12-26: qwen/qwen3.5-0.8b answered a real completion; qwen/qwen3.8-27b returned 401 (needs a key), the OCR and parse ids returned 400/404 because they take image or document input, not chat messages. A request with no User-Agent is refused with 429 before it spends the bucket."
       },
-      "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size.",
+      "notes": "34 ids are listed but only the small qwen chat model answers without a key; the rest are vision, OCR and document models that need their own request shape and, mostly, a key. Included as a small last-resort chat route, not for its catalogue size. Image test 2026-12-27 12:22 IST: sent a picture of the digits 7 3 9 2 and asked for the digits. qwen/qwen3.5-0.8b, paddlepaddle/paddleocr-vl-1.8, ibm-granite/granite-docling-v2-2b and lightonai/lightonocr-3-4b all answered 7392; paddleocr/pp-ocrv6 answered with OCR JSON whose text field was 7392, so a caller that wants plain text should not pin it. The rest of its 34 ids answer 401 'requires a credit card on file'.",
       "verified_at": "2026-12-26",
       "last_check": {
         "at": "2026-12-26T18:29:08.602Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "vision": true,
+      "vision_models": [
+        "qwen/qwen3.5-0.8b",
+        "paddlepaddle/paddleocr-vl-1.8",
+        "ibm-granite/granite-docling-v2-2b",
+        "lightonai/lightonocr-3-4b",
+        "paddleocr/pp-ocrv6"
+      ]
     },
     {
       "tier": "permanent",
