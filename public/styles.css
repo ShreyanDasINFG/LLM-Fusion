@@ -173,7 +173,9 @@ input:focus, .select:focus { outline: 1px solid var(--accent); border-color: var
 .form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
 .form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
 
-.notice-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.notice-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+.notice-line > span { flex: 1 1 auto; }
+.notice-line > .btn { flex: 0 0 auto; }
 .notice-body { margin-top: 8px; line-height: 1.5; }
 .notice a { color: inherit; }
 
@@ -242,6 +244,7 @@ input:focus, .select:focus { outline: 1px solid var(--accent); border-color: var
   /* one row of tabs that scrolls sideways instead of wrapping onto two rows */
   nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
   nav::-webkit-scrollbar { display: none; }
+  nav { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%); }
   .nav-item { flex: 0 0 auto; white-space: nowrap; padding: 8px 11px; }
   .sidebar-foot { margin: 0; flex-direction: row; align-items: center; gap: 10px; padding: 0; }
   .sidebar-foot small { display: none; }
