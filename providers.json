@@ -1292,7 +1292,7 @@
         "requests_per_minute": 2,
         "notes": "Anonymous: 2 requests/min per IP AND per model, so each free model id is its own bucket (limits_per is 'model', so the router counts them separately rather than treating the entry as one pool). Measured 2026-12-26 23:54 IST: the lane is open again - seven of seven model ids tried answered 200 with no key (Qwen3.8-27B, gpt-oss-20b, Qwen2.5-VL-72B-Instruct, Mistral-Small-3.2-24B-Instruct-2506, nemotron3-nano-30b, gemma-4-26b-a4b, qwen3-vl-30b-a3b, nemotron3-omni-30b); gpt-oss-120b and Meta-Llama-3_3-70B-Instruct returned 429 on their own buckets at the same minute, which is the per-model split at work. It was 429 for days earlier the same day, so expect the lane to close again."
       },
-      "notes": "Keyless and switched back on 2026-12-26 after a week of 429s: the anonymous lane answered every model tried that evening. Per-model buckets are the reason it is worth keeping: one exhausted model id does not close the others. EU-hosted, and OVHcloud says data is not stored.",
+      "notes": "Keyless and switched back on 2026-12-26 after a week of 429s: the anonymous lane answered every model tried that evening. Per-model buckets are the reason it is worth keeping: one exhausted model id does not close the others. EU-hosted, and OVHcloud says data is not stored. Image test 2026-12-27 13:18 IST: Qwen2.5-VL-72B-Instruct and qwen3-vl-30b-a3b both read the digits 7 3 9 2 back from a real PNG with no key. An image request uses the first of those two.",
       "enabled": true,
       "verification": {
         "checked_at": "2026-12-26T03:26:19Z",
@@ -1320,7 +1320,12 @@
         "at": "2026-12-26T18:29:08.602Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "vision": true,
+      "vision_models": [
+        "Qwen2.5-VL-72B-Instruct",
+        "qwen3-vl-30b-a3b"
+      ]
     },
     {
       "id": "aihorde",
