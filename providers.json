@@ -1542,14 +1542,15 @@
         "requests_per_day": 100,
         "notes": "Anonymous per IP: 20 requests per 10 s, 60/min and 100 per UTC day; an sk-gl- key raises it to 120/min. 304 ids listed, about 30 marked free. Measured 2026-12-26: four free ids each returned a real completion (auto:free, deepseek-v4:free, nemotron-3.5-lightning:free, kimi-k4:free); the rest were not tried."
       },
-      "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day.",
+      "notes": "No account, no key for the :free ids. A relay: the response names the provider that served it in x-grexlabs-provider, so send nothing private. IPs flagged for failed key attempts drop to 10 requests/day. 2026-12-27 09:18 IST: the chat endpoint answers a Cloudflare 'Just a moment' challenge (403) to any client while /v1/models still answers 200, so anonymous chat is gated for this address for now; the cooldown is set to 15 minutes so a blocked attempt does not cost a slot on every request.",
       "verified_at": "2026-12-26",
       "last_check": {
         "at": "2026-12-26T18:29:08.602Z",
         "status": 429,
         "answered": true
       },
-      "max_concurrent": 5
+      "max_concurrent": 5,
+      "cooldown_seconds": 900
     },
     {
       "tier": "permanent",
@@ -1594,7 +1595,7 @@
         "requests_per_minute": 6,
         "notes": "Anonymous per IP: 6 requests/minute and 2 at once, per the operator. Measured 2026-12-26 23:52 IST: four real completions with no Authorization header, 0.4 s when the machine is warm and 13.9 s when it is not; a burst of five hit the two-at-once cap and waited rather than failing."
       },
-      "notes": "No account, no key: a bare POST answers. One model, qwen3-14b. A small donated fleet, so a cold machine shows up as a pause: streaming opens with a `: waiting for the machine` comment line before the first token, which the router skips like any SSE comment. Timeout set long because a queued reply is slow, not broken.",
+      "notes": "No account, no key: a bare POST answers. One model, qwen3-14b. A small donated fleet, so a cold machine shows up as a pause: streaming opens with a `: waiting for the machine` comment line before the first token, which the router skips like any SSE comment. Timeout set long because a queued reply is slow, not broken. Measured 2026-12-27 09:18 IST: with both slots busy a third call waits instead of refusing, so a short probe timeout reads as dead - /v1/models answered 200 in the same minute the chat call timed out, and the next call was refused with 429 'At most 2 requests at once per person'.",
       "verified_at": "2026-12-26",
       "last_check": {
         "at": "2026-12-26T18:29:08.602Z",
