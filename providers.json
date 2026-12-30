@@ -1250,7 +1250,7 @@
         "requests_per_minute": 3,
         "notes": "Keyless. Provider documents 200 requests/hour per IP; enforced here as 3/minute. Measured 2026-12-26: 9 rapid anonymous calls, all 200."
       },
-      "notes": "No account, no key. Free model ids only; some routes log prompts. Model ids ending :free also work. `scaledown/toolcall:free` is not listed: it answers 400 to any request that carries no tools, so a plain chat call through it fails every time.",
+      "notes": "No account, no key. Free model ids only; some routes log prompts. Model ids ending :free also work. `scaledown/toolcall:free` is not listed: it answers 400 to any request that carries no tools, so a plain chat call through it fails every time. Vision 2026-12-30: `particle-ai/particle-1:free` read 5184 and 7392 back from two different digit images and returned a tool call when handed one with an image, so this entry is a vision route with that id. Its two Nvidia VL ids were retried cold the same morning and still fail: nemotron-3.5-super-vl 503 from Nvidia's content-safety screening, nano-omni a timeout.",
       "verification": {
         "checked_at": "2026-12-26T03:26:19Z",
         "status": 200,
@@ -1277,7 +1277,11 @@
         "at": "2026-12-26T18:29:08.602Z",
         "status": 200,
         "answered": true
-      }
+      },
+      "vision": true,
+      "vision_models": [
+        "particle-ai/particle-1:free"
+      ]
     },
     {
       "id": "ovhcloud",
@@ -1439,7 +1443,7 @@
         "tokens_per_day": 6000,
         "notes": "Keyless, no account. The anonymous budget is about 6,000 tokens a DAY for the whole IP, not per request: the API reports it as daily_remaining and it fell from 5,374 to 2,644 across this session's probing. Their pricing page puts one chat reply at 500-2,000 tokens, so anonymous use is roughly 3-10 replies a day. Signing up raises it to 30,000 tokens/day, which we do not do. Measured 2026-12-26: all 14 chat ids answered; POST /v1/image/generate/ with flux-schnell produced a 1024x1024 PNG; /v1/tts/ returned a real WAV; /v1/translate/ and /v1/ocr/ answered; /v1/embeddings/, /v1/stt/ and /v1/image/describe/ return 429 requires_signup."
       },
-      "notes": "No key, no account, small daily token pool. Chat works through this router; the same host also does image generation, TTS, OCR and translate on their own non-OpenAI paths (see free.notes). The 576-model directory on free.ai is their tool catalogue, not this API: /v1/models lists exactly the 14 chat ids. Image test 2026-12-27 12:19 IST: qwen-vl and qwen25-vl both read 7392 back from a picture of those digits; no other id in its 14 serves images.",
+      "notes": "No key, no account, small daily token pool. Chat works through this router; the same host also does image generation, TTS, OCR and translate on their own non-OpenAI paths (see free.notes). The 576-model directory on free.ai is their tool catalogue, not this API: /v1/models lists exactly the 14 chat ids. Image test 2026-12-30: mistral, auto, auto-coding and auto-reasoning all read 5184 back from a picture of those digits, and qwen-vl and qwen25-vl read 7392 on 2026-12-27, so every id here appears to sit in front of a vision-capable backend rather than only the two named vl ids.",
       "verification": {
         "checked_at": "2026-12-26T03:46:20Z",
         "status": 200,
@@ -1454,7 +1458,10 @@
       "vision": true,
       "vision_models": [
         "qwen-vl",
-        "qwen25-vl"
+        "qwen25-vl",
+        "auto",
+        "auto-coding",
+        "auto-reasoning"
       ]
     },
     {
