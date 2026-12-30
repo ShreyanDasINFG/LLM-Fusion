@@ -1,6 +1,10 @@
 # LLM-Fusion
 
-One OpenAI-compatible endpoint in front of 70 AI providers: free tiers, one-time credits kept separate, anonymous routes that need no account at all, and the local runtimes on your own machine. Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over.
+Free, keyless LLM router: one OpenAI-compatible endpoint in front of 74 AI providers, 16 of which need no API key, no account and no card.
+
+Free, no API key, no account, OpenAI-compatible, self-hosted, automatic failover, quota tracking, image input, tool calling, Node 20.10+ with no runtime dependencies, MIT licensed.
+
+Point any OpenAI client at it: each request goes to the first provider that still has room, a provider that refuses is skipped until its cooldown ends, and a dashboard on the same port shows who answered, what it cost in quota, and why the others were passed over. The other 58 entries are free tiers and one-time credits you add your own key to, kept apart from the keyless routes, plus the local runtimes on your own machine.
 
 ![The dashboard: providers ready, requests and tokens today, cache hits, and the keyless notice](docs/dashboard.png)
 
@@ -26,7 +30,7 @@ From a phone on the same network, use `http://<machine-ip>:20128/`. The dashboar
 ## What it needs
 
 - **Node 20.10+.** The server checks at startup and prints what it found if the version is too old.
-- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations, Omni Hub, TensorNet), 84 verified free model ids between them, and through any local runtime it finds on this machine.
+- **Nothing else to try it.** With no keys and no local model it still answers through the anonymous gateways (Free.ai, Kilo, AI Horde, BlockRun, Pollinations, Omni Hub, TensorNet), 88 verified free model ids between them, and through any local runtime it finds on this machine.
 - **A free key to make it useful all day.** Every key below is free and needs no card.
 
 ## The honest no-key limit
