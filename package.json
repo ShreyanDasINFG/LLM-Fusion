@@ -1,7 +1,6 @@
 {
   "name": "llm-fusion",
-  "version": "0.4.28",
-  "private": true,
+  "version": "0.4.29",
   "type": "module",
   "description": "Free keyless LLM router: one OpenAI-compatible endpoint in front of 74 AI providers, 16 with no API key, with failover, quota tracking and a dashboard.",
   "engines": {
@@ -20,7 +19,8 @@
     "loadtest": "node scripts/loadtest.mjs",
     "bench": "node scripts/failover-bench.mjs",
     "verify:keyless": "node scripts/verify-providers.mjs --keyless --write",
-    "bench:limits": "node scripts/limits-bench.mjs"
+    "bench:limits": "node scripts/limits-bench.mjs",
+    "prepublishOnly": "npm test"
   },
   "devDependencies": {
     "typescript": "^5.6.3",
@@ -34,5 +34,34 @@
   "homepage": "https://github.com/ShreyanDasINFG/LLM-Fusion#readme",
   "bugs": {
     "url": "https://github.com/ShreyanDasINFG/LLM-Fusion/issues"
-  }
+  },
+  "main": "dist/src/index.js",
+  "bin": {
+    "llm-fusion": "bin/llm-fusion.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "!dist/test/",
+    "public/",
+    "providers.json",
+    "docs/",
+    ".env.example"
+  ],
+  "keywords": [
+    "openai-compatible",
+    "llm-router",
+    "free-llm",
+    "keyless",
+    "no-api-key",
+    "llm-gateway",
+    "failover",
+    "self-hosted",
+    "openai-api",
+    "ollama",
+    "lm-studio",
+    "dashboard",
+    "vision",
+    "tool-calling"
+  ]
 }
