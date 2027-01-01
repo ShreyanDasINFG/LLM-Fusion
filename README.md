@@ -162,3 +162,5 @@ npm run bump -- 0.5.0   # keeps package.json, package-lock.json and src/index.ts
 ```
 
 MIT licensed. See [LICENSE](LICENSE).
+
+Built with Instinct
