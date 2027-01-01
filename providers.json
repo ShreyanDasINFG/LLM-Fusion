@@ -1335,15 +1335,15 @@
       "id": "aihorde",
       "label": "AI Horde",
       "base_url": "https://oai.aihorde.net/v1/chat/completions",
-      "model": "koboldcpp/Llama-3.2-3B-Instruct",
+      "model": "koboldcpp/gemma-4-E4B-it",
       "tier": "permanent",
       "priority": 13,
       "cooldown_seconds": 120,
       "keyless": true,
       "free": {
-        "notes": "No fixed rate. Anonymous requests get the lowest queue priority, so a call can wait or expire. Measured 2026-12-26: two anonymous calls answered in about 7s each. Needs an explicit model id and max_tokens of at least 16."
+        "notes": "No fixed rate. Anonymous requests get the lowest queue priority, so a call can wait or expire. Measured 2026-12-26: two anonymous calls answered in about 7s each. Measured 2027-01-01: the current default answered in 12.4 s; some ids have no worker at all and return 404. Needs an explicit model id and max_tokens of at least 16."
       },
-      "notes": "Volunteer-run workers, so model ids come and go; check /v1/models. Treat prompts as public.",
+      "notes": "Volunteer-run workers, so model ids come and go; check /v1/models. Treat prompts as public. Default moved on 2027-01-01 from koboldcpp/Llama-3.2-3B-Instruct to koboldcpp/gemma-4-E4B-it because the old default answered 404 \"No worker can serve this request: no online workers\" while its /v1/models was up and other ids were serving. Measured the same morning: gemma-4-E4B-it answered a real completion in 12.4 s, debug-Gemma-4-E2B-it in 4.3 s but with <|channel>thought scaffolding in the content, and G4-MeroMero-26B timed out past 60 s.",
       "verification": {
         "checked_at": "2026-12-26T03:26:19Z",
         "status": 200,

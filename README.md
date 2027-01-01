@@ -12,21 +12,19 @@ Point any OpenAI client at it: each request goes to the first provider that stil
 
 ## What works, and what does not
 
-Checked on 31 December 2026 at 00:37 IST with `node scripts/verify-providers.mjs --keyless`, which sends one real chat request to every route with no `Authorization` header and counts only a real completion.
+Checked on 1 January 2027 at 15:26 IST with `node scripts/verify-providers.mjs --keyless`, which sends one real chat request to every route with no `Authorization` header and counts only a real completion.
 
-**11 of the 16 keyless routes answered:** AI Horde, APIsFreeLLM, BlockRun, flm, Free.ai, JarvisClaw, Kilo, murakumo, Omni Hub, Pollinations, TensorNet.
+**13 of the 16 keyless routes answered:** AI Horde, APIsFreeLLM, BlockRun, flm, Free.ai, JarvisClaw, Kilo, murakumo, Omni Hub, OVHcloud, Pollinations, TensorNet, Vireonix.
 
-**The other five did not, at that moment.** None of them is broken permanently; all five have answered on other days.
+**The other three did not, at that moment.** None of them is permanently broken; all three have answered on other days.
 
 | Route | What it returned | What it means |
 | --- | --- | --- |
-| GrexLabs | 403, a Cloudflare challenge | Intermittent. It answered earlier the same day and then refused again. 100 requests/day when it lets you through. |
+| GrexLabs | 403, a Cloudflare challenge | Intermittent. It answers for a few minutes, then refuses again. 100 requests/day when it lets you through. |
 | LLM7 | 429 | The shared anonymous bucket is empty. About one small reply a minute at best. |
-| OVHcloud | 200 with empty content | Its anonymous lane flaps. The same model answers a minute later, or 429s on its own 2/minute bucket. |
-| Vireonix | 502 | The relay's upstream was down at that moment. 20M input tokens/hour when it is up. |
 | VLM Run | 403 | Refuses this IP right now. Its free ids are OCR and document models, not general chat. |
 
-**Flaky by nature rather than broken:** Kilo's two Nvidia vision ids (503 from Nvidia's content-safety service, or a timeout), BlockRun's free pool (capacity exhausted for minutes at a time), GrexLabs (Cloudflare), and Free.ai (6,000 tokens a day, which is about three 1920x1080 screenshots).
+**Flaky by nature rather than broken:** Kilo's two Nvidia vision ids (503 from Nvidia's content-safety service, or a timeout), BlockRun's free pool (capacity exhausted for minutes at a time), GrexLabs (Cloudflare), AI Horde (some model ids have no volunteer worker at all, which is a 404 rather than a queue), and Free.ai (6,000 tokens a day, which is about three 1920x1080 screenshots).
 
 **The other 58 entries need a key.** Four of those are local runtimes (Ollama, LM Studio, llama.cpp, vLLM), which need no key but do need a model installed on the machine. The remaining 54 are free tiers you sign up for, one free key each, no card; the table below says what each one gives you. Nothing in this catalogue costs money, and no route here has ever been charged for.
 
